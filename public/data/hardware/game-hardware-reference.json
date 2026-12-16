@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "description": "Reference hardware models for Nexus game compatibility checks.",
+  "matchingPolicy": "Exact model matching only. No performance is inferred from release year, core count or VRAM alone.",
+  "games": {
+    "valorant": {
+      "cpu": {
+        "minimum": [
+          "Intel Core i3-540",
+          "AMD Athlon 200GE"
+        ],
+        "recommended": [
+          "Intel Core i3-4150",
+          "AMD Ryzen 3 1200"
+        ]
+      },
+      "gpu": {
+        "minimum": [
+          "Intel HD 4000",
+          "AMD Radeon R5 220"
+        ],
+        "recommended": [
+          "NVIDIA GeForce GT 730",
+          "AMD Radeon R7 240"
+        ]
+      }
+    },
+    "cs2": {
+      "cpu": {
+        "minimum": [
+          "Intel Core i5-750"
+        ],
+        "recommended": []
+      },
+      "gpu": {
+        "minimum": [],
+        "recommended": []
+      }
+    },
+    "fortnite": {
+      "cpu": {
+        "minimum": [
+          "Intel Core i3-3225"
+        ],
+        "recommended": [
+          "Intel Core i5-7300U",
+          "AMD Ryzen 3 3300U"
+        ]
+      },
+      "gpu": {
+        "minimum": [
+          "Intel HD 4000",
+          "AMD Radeon Vega 8"
+        ],
+        "recommended": [
+          "NVIDIA GeForce GTX 960",
+          "AMD Radeon R9 280"
+        ]
+      }
+    },
+    "minecraft": {
+      "cpu": {
+        "minimum": [],
+        "recommended": [
+          "Intel Core i5-12400",
+          "AMD Ryzen 5 5600"
+        ]
+      },
+      "gpu": {
+        "minimum": [],
+        "recommended": [
+          "NVIDIA GeForce RTX 2060",
+          "AMD Radeon RX 5600 XT",
+          "Intel Arc A580"
+        ]
+      }
+    }
+  }
+}

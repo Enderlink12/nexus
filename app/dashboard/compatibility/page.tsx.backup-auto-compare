@@ -1,0 +1,427 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "../../../lib/supabase";
+
+const games = {
+  valorant: {
+    name: "VALORANT",
+    minimumRam: 4,
+    recommendedRam: 4,
+    minimumOS: "Windows 10 64-bit (Build 19041+) or Windows 11",
+    minimumCPU: "Intel i3-540 or AMD Athlon 200GE",
+    recommendedCPU: "Intel i3-4150 or AMD Ryzen 3 1200",
+    minimumGPU: "Intel HD 4000 or AMD Radeon R5 220",
+    recommendedGPU: "NVIDIA GeForce GT 730 or AMD Radeon R7 240",
+    note: "Requires DirectX 11 and SSE 4.2 or AVX support. Windows 11 also requires TPM 2.0 and Secure Boot."
+  },
+  cs2: {
+    name: "COUNTER-STRIKE 2",
+    minimumRam: 8,
+    recommendedRam: null,
+    minimumOS: "Windows 10",
+    minimumCPU: "Intel Core i5-750 or equivalent, with 4 hardware CPU threads",
+    recommendedCPU: "No separate recommended specification published on Steam",
+    minimumGPU: "1 GB or more, DirectX 11 compatible, Shader Model 5.0",
+    recommendedGPU: "No separate recommended specification published on Steam",
+    note: "Requires DirectX 11 and 85 GB available storage. Steam does not publish a separate recommended tier."
+  },
+  fortnite: {
+    name: "FORTNITE",
+    minimumRam: 8,
+    recommendedRam: 16,
+    minimumOS: "Windows 10 64-bit (version 22H2) or newer",
+    minimumCPU: "Intel Core i3-3225 3.3 GHz",
+    recommendedCPU: "Intel Core i5-7300U or AMD Ryzen 3 3300U",
+    minimumGPU: "Intel HD 4000 or AMD Radeon Vega 8",
+    recommendedGPU: "NVIDIA GTX 960 or AMD R9 280",
+    note: "Epic Quality settings require considerably stronger hardware than the standard recommended tier."
+  },
+  minecraft: {
+    name: "MINECRAFT JAVA EDITION",
+    minimumRam: 8,
+    recommendedRam: 16,
+    minimumOS: "Windows 10 64-bit or newer",
+    minimumCPU: "Modern 4-core processor",
+    recommendedCPU: "Intel Core i5-12400 or AMD Ryzen 5 5600",
+    minimumGPU: "Vulkan 1.3-capable GPU with 2 GB VRAM (discrete GPU)",
+    recommendedGPU: "NVIDIA RTX 2060, AMD RX 5600 XT or Intel Arc A580",
+    note: "For integrated graphics, the published minimum RAM target is 12 GB. These requirements are for Java Edition, without demanding mods or shaders."
+  }
+};
+
+type GameKey = keyof typeof games;
+
+// Catalogue entries are stored as arrays.
+// CPU: ID, name, manufacturer, year, cores, threads, extra field.
+// GPU: ID, name, manufacturer, year, VRAM.
+type CpuEntry = [
+  string, string, string,
+  number | null, number | null,
+  number | null, number | null
+];
+
+type GpuEntry = [
+  string, string, string,
+  number | null, number | null
+];
+
+function ramNumber(value: string) {
+  const match = value.match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : null;
+}
+
+function getRamStatus(value: string, minimum: number, recommended: number | null) {
+  const amount = ramNumber(value);
+  if (amount === null) return "unknown";
+  if (amount < minimum) return "below";
+  if (recommended !== null && amount >= recommended) return "recommended";
+  return "minimum";
+}
+
+function Status({ status }: { status: string }) {
+  const labels: Record<string, string> = {
+    below: "Below minimum",
+    minimum: "Meets minimum",
+    recommended: "Meets recommended",
+    unknown: "Not checked",
+    manual: "Manual review needed",
+    compatible: "Compatible OS",
+    incompatible: "Check OS version"
+  };
+
+  return <span className={"compat-status " + status}>{labels[status] || status}</span>;
+}
+
+export default function CompatibilityPage() {
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState("");
+  const [selectedGame, setSelectedGame] = useState<GameKey>("valorant");
+
+  const [hardware, setHardware] = useState({
+    cpu: "",
+    gpu: "",
+    ram: "",
+    storage: "",
+    operating_system: ""
+  });
+
+  const [hasProfile, setHasProfile] = useState(false);
+
+  const [cpus, setCpus] = useState<CpuEntry[]>([]);
+  const [gpus, setGpus] = useState<GpuEntry[]>([]);
+  const [cpuSearch, setCpuSearch] = useState("");
+  const [gpuSearch, setGpuSearch] = useState("");
+  const [showCpuResults, setShowCpuResults] = useState(false);
+  const [showGpuResults, setShowGpuResults] = useState(false);
+  const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [catalogueError, setCatalogueError] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
+
+  useEffect(() => {
+    async function loadPage() {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!session) {
+        router.replace("/account");
+        return;
+      }
+
+      setUserId(session.user.id);
+
+      const { data, error } = await supabase
+        .from("hardware_profiles")
+        .select("cpu, gpu, ram, storage, operating_system")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (data && !error) {
+        const saved = {
+          cpu: data.cpu || "",
+          gpu: data.gpu || "",
+          ram: data.ram || "",
+          storage: data.storage || "",
+          operating_system: data.operating_system || ""
+        };
+
+        setHardware(saved);
+        setCpuSearch(saved.cpu);
+        setGpuSearch(saved.gpu);
+        setHasProfile(true);
+      }
+
+      setLoading(false);
+    }
+
+    loadPage();
+  }, [router]);
+
+  useEffect(() => {
+    async function loadCatalogues() {
+      try {
+        const [cpuResponse, gpuResponse] = await Promise.all([
+          fetch("/data/hardware/cpus.json"),
+          fetch("/data/hardware/gpus.json")
+        ]);
+
+        if (!cpuResponse.ok || !gpuResponse.ok) {
+          throw new Error("Could not load the hardware databases.");
+        }
+
+        const cpuData = await cpuResponse.json();
+        const gpuData = await gpuResponse.json();
+
+        setCpus(cpuData.rows as CpuEntry[]);
+        setGpus(gpuData.rows as GpuEntry[]);
+      } catch {
+        setCatalogueError("Hardware databases could not be loaded. Check that both JSON files are in public/data/hardware.");
+      } finally {
+        setCatalogueLoading(false);
+      }
+    }
+
+    loadCatalogues();
+  }, []);
+
+  async function saveHardwareField(field: "cpu" | "gpu", value: string) {
+    if (!userId) return;
+
+    const nextHardware = {
+      ...hardware,
+      [field]: value
+    };
+
+    setHardware(nextHardware);
+    setSaveMessage("Saving hardware...");
+
+    const { error } = await supabase
+      .from("hardware_profiles")
+      .upsert(
+        {
+          user_id: userId,
+          ...nextHardware
+        },
+        { onConflict: "user_id" }
+      );
+
+    if (error) {
+      setSaveMessage("Could not save. Please try again.");
+      return;
+    }
+
+    setHasProfile(true);
+    setSaveMessage("Hardware saved to your account.");
+  }
+
+  const filteredCpus = cpuSearch.trim().length >= 2
+    ? cpus
+        .filter((cpu) =>
+          `${cpu[1]} ${cpu[2]}`.toLowerCase().includes(cpuSearch.toLowerCase())
+        )
+        .slice(0, 8)
+    : [];
+
+  const filteredGpus = gpuSearch.trim().length >= 2
+    ? gpus
+        .filter((gpu) =>
+          `${gpu[1]} ${gpu[2]}`.toLowerCase().includes(gpuSearch.toLowerCase())
+        )
+        .slice(0, 8)
+    : [];
+
+  if (loading) {
+    return <main className="compat-loading">Loading compatibility checker...</main>;
+  }
+
+  const game = games[selectedGame];
+  const ramStatus = getRamStatus(hardware.ram, game.minimumRam, game.recommendedRam);
+
+  const os = hardware.operating_system.toLowerCase();
+  const osStatus = !os
+    ? "unknown"
+    : os.includes("windows 10") || os.includes("windows 11")
+      ? "compatible"
+      : selectedGame === "minecraft"
+        ? "manual"
+        : "incompatible";
+
+  const checkedCount = [
+    Boolean(hardware.cpu),
+    Boolean(hardware.gpu),
+    ramStatus !== "unknown",
+    osStatus !== "unknown",
+    Boolean(hardware.storage)
+  ].filter(Boolean).length;
+
+  const totalChecks = 5;
+
+  return (
+    <main className="compat-page">
+      <nav className="compat-nav">
+        <a href="/" className="compat-logo">NEXUS<span>.</span></a>
+        <a href="/dashboard" className="compat-back">← Dashboard</a>
+      </nav>
+
+      <section className="compat-content">
+        <p className="compat-eyebrow">NEXUS PERFORMANCE TOOLS</p>
+        <h1>Can your PC <span>run it?</span></h1>
+        <p className="compat-intro">
+          Choose a game and compare its requirements with the PC specifications
+          saved in your Nexus account.
+        </p>
+
+        {!hasProfile && (
+          <div className="compat-warning">
+            <strong>No hardware profile found.</strong>
+            <p>Add your PC specifications to Hardware Setup to compare your system with games.</p>
+            <a href="/dashboard/hardware">Set up my hardware ↗</a>
+          </div>
+        )}
+
+        <section className="compat-pc-overview">
+          <div className="compat-results-heading">
+            <div>
+              <p className="compat-eyebrow">YOUR SAVED HARDWARE</p>
+              <h2>Your PC setup</h2>
+            </div>
+            <a className="compat-edit" href="/dashboard/hardware">
+              Edit hardware ↗
+            </a>
+          </div>
+
+          <div className="compat-pc-grid">
+            <div className="compat-pc-item">
+              <span>PROCESSOR</span>
+              <strong>{hardware.cpu || "Not added yet"}</strong>
+            </div>
+            <div className="compat-pc-item">
+              <span>GRAPHICS CARD</span>
+              <strong>{hardware.gpu || "Not added yet"}</strong>
+            </div>
+            <div className="compat-pc-item">
+              <span>MEMORY</span>
+              <strong>{hardware.ram || "Not added yet"}</strong>
+            </div>
+            <div className="compat-pc-item">
+              <span>STORAGE</span>
+              <strong>{hardware.storage || "Not added yet"}</strong>
+            </div>
+            <div className="compat-pc-item">
+              <span>OPERATING SYSTEM</span>
+              <strong>{hardware.operating_system || "Not added yet"}</strong>
+            </div>
+          </div>
+        </section>
+        <div className="compat-selector">
+          <label htmlFor="game-select">SELECT A GAME</label>
+          <select
+            id="game-select"
+            value={selectedGame}
+            onChange={(event) => setSelectedGame(event.target.value as GameKey)}
+          >
+            {Object.entries(games).map(([key, item]) => (
+              <option key={key} value={key}>{item.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <section className="compat-results">
+          <div className="compat-results-heading">
+            <div>
+              <p className="compat-eyebrow">YOUR PC VS GAME REQUIREMENTS</p>
+              <h2>{game.name}</h2>
+            </div>
+            <span className="compat-count">{checkedCount} / {totalChecks} CHECKS</span>
+          </div>
+
+          <div className="compat-component">
+            <div>
+              <strong>PROCESSOR (CPU)</strong>
+              <p>Your PC: {hardware.cpu || "Not entered"}</p>
+              <p>Minimum: {game.minimumCPU}</p>
+              <p>Recommended: {game.recommendedCPU}</p>
+            </div>
+            <Status status={hardware.cpu ? "manual" : "unknown"} />
+          </div>
+
+          <div className="compat-component">
+            <div>
+              <strong>GRAPHICS CARD (GPU)</strong>
+              <p>Your PC: {hardware.gpu || "Not entered"}</p>
+              <p>Minimum: {game.minimumGPU}</p>
+              <p>Recommended: {game.recommendedGPU}</p>
+            </div>
+            <Status status={hardware.gpu ? "manual" : "unknown"} />
+          </div>
+
+          <div className="compat-component">
+            <div>
+              <strong>MEMORY (RAM)</strong>
+              <p>Your PC: {hardware.ram || "Not entered"}</p>
+              <p>Minimum: {game.minimumRam} GB</p>
+              <p>Recommended: {game.recommendedRam === null ? "Not specified" : `${game.recommendedRam} GB`}</p>
+            </div>
+            <Status status={ramStatus} />
+          </div>
+
+          <div className="compat-component">
+            <div>
+              <strong>OPERATING SYSTEM</strong>
+              <p>Your PC: {hardware.operating_system || "Not entered"}</p>
+              <p>Minimum: {game.minimumOS}</p>
+            </div>
+            <Status status={osStatus} />
+          </div>
+
+          <div className="compat-component">
+            <div>
+              <strong>STORAGE</strong>
+              <p>Your PC: {hardware.storage || "Not entered"}</p>
+              <p>Game: Check the current installation size and available free space.</p>
+              <p>Note: An SSD is recommended for many modern games.</p>
+            </div>
+            <Status status={hardware.storage ? "manual" : "unknown"} />
+          </div>
+          <div className="compat-note">
+            <strong>IMPORTANT NOTES</strong>
+            <p>{game.note}</p>
+          </div>
+        </section>
+
+        <div className="compat-disclaimer">
+          <strong>How to read these results</strong>
+          <p>
+            Your saved CPU, GPU, RAM, storage and operating system are displayed above. RAM is compared automatically. CPU and GPU models can now be
+            identified from the hardware catalogue, but model names alone
+            don't establish gaming performance. Benchmark-based comparisons
+            are still needed. Operating-system checks are a basic version
+            check, not a full compatibility test. This is not a guarantee
+            of frame rate or gameplay performance.
+          </p>
+        </div>
+
+        <a className="compat-edit" href="/dashboard/hardware">
+          Edit my PC specifications ↗
+        </a>
+
+        <p className="compat-sources">
+          Requirements:{" "}
+          <a href="https://playvalorant.com/en-us/specs/" target="_blank" rel="noreferrer">VALORANT</a>
+          {" · "}
+          <a href="https://store.steampowered.com/app/730/Counter_Strike_2/" target="_blank" rel="noreferrer">Counter-Strike 2</a>
+          {" · "}
+          <a href="https://www.epicgames.com/help/en-US/c-Category_Fortnite/c-Fortnite_TechnicalSupport/what-are-the-system-requirements-for-fortnite-on-pc-a000084912" target="_blank" rel="noreferrer">Fortnite</a>
+          {" · "}
+          <a href="https://www.minecraft.net/en-us/article/minecraft-java-edition-system-requirements" target="_blank" rel="noreferrer">Minecraft Java</a>
+        </p>
+      </section>
+    </main>
+  );
+}
+
+
+
+
