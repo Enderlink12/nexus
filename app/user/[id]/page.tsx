@@ -1,3 +1,4 @@
+export const instant = false;
 export default async function UserProfilePage({ params }: { params: { id: string } }) {
   const { id } = await params;
 

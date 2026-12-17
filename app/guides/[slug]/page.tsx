@@ -1,5 +1,4 @@
 export const instant = false;
-"use client";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getGuideBySlug } from "../../../lib/guides-data";
