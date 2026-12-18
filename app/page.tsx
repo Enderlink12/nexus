@@ -1,9 +1,12 @@
 import Link from "next/link";
+import GamesLibrary, { type GameItem } from "./games-library";
+import Reveal from "./reveal";
 
-const games = [
+const games: GameItem[] = [
   {
     name: "Valorant",
     genre: "TACTICAL FPS",
+    category: "FPS",
     image: "/images/games/valorant.jpg",
     slug: "valorant",
     number: "01",
@@ -11,6 +14,7 @@ const games = [
   {
     name: "Counter-Strike 2",
     genre: "COMPETITIVE FPS",
+    category: "FPS",
     image: "/images/games/counter-strike-2.jpg",
     slug: "cs2",
     number: "02",
@@ -18,6 +22,7 @@ const games = [
   {
     name: "Fortnite",
     genre: "BATTLE ROYALE",
+    category: "Battle Royale",
     image: "/images/games/fortnite.jpg",
     slug: "fortnite",
     number: "03",
@@ -25,6 +30,7 @@ const games = [
   {
     name: "Minecraft",
     genre: "SANDBOX",
+    category: "Sandbox",
     image: "/images/games/minecraft.jpg",
     slug: "minecraft",
     number: "04",
@@ -170,8 +176,7 @@ export default function Home() {
 
       {/* GAME LIBRARY */}
       <section id="games" className="scroll-mt-24 border-y border-white/20 bg-[#111210]">
-        <div className="mx-auto max-w-[1450px] px-6 py-20 lg:px-12">
-
+        <Reveal className="mx-auto max-w-[1450px] px-6 py-20 lg:px-12">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <div className="flex items-center gap-2.5">
@@ -193,104 +198,70 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mt-12 grid gap-px border border-white/20 bg-white/20 sm:grid-cols-2 lg:grid-cols-4">
-            {games.map((game) => (
-              <Link
-                key={game.slug}
-                href={`/games/${game.slug}`}
-                className="group block bg-[#111210] p-5 transition duration-300 hover:bg-[#181b16] hover:ring-1 hover:ring-inset hover:ring-lime-300/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime-300"
-              >
-                <div className="relative mb-6 h-56 overflow-hidden border border-white/15 bg-[#20221d]">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-105"
-                    style={{ backgroundImage: `url('${game.image}')` }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                  <span className="absolute bottom-3 left-3 border border-white/25 bg-black/80 px-2.5 py-1 text-[11px] font-bold tracking-[0.16em] text-white backdrop-blur-sm">
-                    {game.genre}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="mb-1.5 font-mono text-xs font-semibold tabular-nums text-lime-300">
-                      {game.number}
-                    </p>
-                    <h3 className="text-xl font-semibold tracking-tight text-white transition group-hover:text-lime-300">
-                      {game.name}
-                    </h3>
-                  </div>
-                  <span className="text-lg text-neutral-200 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-lime-300">
-                    ↗
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
+          <GamesLibrary games={games} />
+        </Reveal>
       </section>
 
       {/* HARDWARE */}
       <section id="hardware" className="scroll-mt-24 mx-auto max-w-[1450px] px-6 py-24 lg:px-12">
+        <Reveal>
+          <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
+                <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
+                  THE HARDWARE SIDE
+                </p>
+              </div>
 
-        <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+              <h2 className="mt-5 text-balance text-5xl font-bold leading-[1.05] tracking-[-0.06em] text-white">
+                Know what
+                <br />
+                you&apos;re buying.
+              </h2>
 
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
-              <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
-                THE HARDWARE SIDE
+              <p className="mt-7 max-w-md text-lg leading-8 text-neutral-200">
+                Choosing PC parts shouldn&apos;t mean spending hours
+                comparing specifications you don&apos;t understand.
+                Research components, compare products and plan
+                your next upgrade.
               </p>
+
+              <Link
+                href="/hardware"
+                className="mt-9 inline-flex border-b border-lime-300 pb-3 text-sm font-bold text-lime-300 transition hover:border-white hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+              >
+                Explore hardware ↗
+              </Link>
             </div>
 
-            <h2 className="mt-5 text-balance text-5xl font-bold leading-[1.05] tracking-[-0.06em] text-white">
-              Know what
-              <br />
-              you&apos;re buying.
-            </h2>
-
-            <p className="mt-7 max-w-md text-lg leading-8 text-neutral-200">
-              Choosing PC parts shouldn&apos;t mean spending hours
-              comparing specifications you don&apos;t understand.
-              Research components, compare products and plan
-              your next upgrade.
-            </p>
-
-            <Link
-              href="/hardware"
-              className="mt-9 inline-flex border-b border-lime-300 pb-3 text-sm font-bold text-lime-300 transition hover:border-white hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
-            >
-              Explore hardware ↗
-            </Link>
+            <div className="grid grid-cols-2 gap-px border border-white/20 bg-white/20">
+              {hardwareCategories.map(([label, name]) => (
+                <Link
+                  key={label}
+                  href="/hardware"
+                  className="group block bg-[#121412] p-7 transition duration-300 hover:bg-[#191d17] hover:ring-1 hover:ring-inset hover:ring-lime-300/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime-300 sm:p-10"
+                >
+                  <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
+                    {label}
+                  </p>
+                  <h3 className="mt-10 text-xl font-semibold tracking-tight text-white transition group-hover:text-lime-300 sm:text-2xl">
+                    {name}
+                  </h3>
+                  <p className="mt-5 flex items-center gap-1.5 text-sm font-medium text-neutral-200 transition group-hover:text-lime-300">
+                    <span>Explore products</span>
+                    <span className="transition group-hover:translate-x-1">↗</span>
+                  </p>
+                </Link>
+              ))}
+            </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-px border border-white/20 bg-white/20">
-            {hardwareCategories.map(([label, name]) => (
-              <Link
-                key={label}
-                href="/hardware"
-                className="group block bg-[#121412] p-7 transition duration-300 hover:bg-[#191d17] hover:ring-1 hover:ring-inset hover:ring-lime-300/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime-300 sm:p-10"
-              >
-                <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
-                  {label}
-                </p>
-                <h3 className="mt-10 text-xl font-semibold tracking-tight text-white transition group-hover:text-lime-300 sm:text-2xl">
-                  {name}
-                </h3>
-                <p className="mt-5 flex items-center gap-1.5 text-sm font-medium text-neutral-200 transition group-hover:text-lime-300">
-                  <span>Explore products</span>
-                  <span className="transition group-hover:translate-x-1">↗</span>
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* TOOLS */}
       <section id="tools" className="scroll-mt-24 border-y border-white/20 bg-[#111210]">
-        <div className="mx-auto max-w-[1450px] px-6 py-24 lg:px-12">
-
+        <Reveal className="mx-auto max-w-[1450px] px-6 py-24 lg:px-12">
           <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
             <div>
               <div className="flex items-center gap-2.5">
@@ -332,57 +303,57 @@ export default function Home() {
               ))}
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ABOUT / COMMUNITY */}
       <section id="about" className="scroll-mt-24 mx-auto max-w-[1450px] px-6 py-24 lg:px-12">
-
-        <div className="grid gap-12 lg:grid-cols-2">
-
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
-              <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
-                WHY WE&apos;RE BUILDING THIS
-              </p>
+        <Reveal>
+          <div className="grid gap-12 lg:grid-cols-2">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
+                <p className="text-xs font-bold tracking-[0.2em] text-lime-300">
+                  WHY WE&apos;RE BUILDING THIS
+                </p>
+              </div>
+              <h2 className="mt-5 text-balance text-4xl font-bold leading-tight tracking-[-0.05em] text-white sm:text-5xl">
+                Gaming has enough
+                <br />
+                scattered information.
+              </h2>
             </div>
-            <h2 className="mt-5 text-balance text-4xl font-bold leading-tight tracking-[-0.05em] text-white sm:text-5xl">
-              Gaming has enough
-              <br />
-              scattered information.
-            </h2>
-          </div>
 
-          <div>
-            <p className="text-lg leading-8 text-white">
-              Game settings are on one website. Hardware
-              specifications are on another. Build advice is
-              somewhere else entirely.
-            </p>
-
-            <p className="mt-6 leading-8 text-neutral-200">
-              Nexus is being built to bring these things together.
-              We want players to understand their equipment,
-              make informed choices and share what they&apos;ve learned.
-              Whether you&apos;re putting together your first PC or
-              trying to get more out of your current setup,
-              the information should be easy to find.
-            </p>
-
-            <div className="mt-10 border-t border-white/20 pt-6">
-              <p className="text-xs font-bold tracking-[0.2em] text-neutral-300">
-                BUILT AROUND THE PEOPLE WHO PLAY
+            <div>
+              <p className="text-lg leading-8 text-white">
+                Game settings are on one website. Hardware
+                specifications are on another. Build advice is
+                somewhere else entirely.
               </p>
-              <Link
-                href="/account"
-                className="mt-5 inline-block border-b border-lime-300 pb-1.5 text-sm font-bold text-lime-300 transition hover:border-white hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
-              >
-                Explore the account area ↗
-              </Link>
+
+              <p className="mt-6 leading-8 text-neutral-200">
+                Nexus is being built to bring these things together.
+                We want players to understand their equipment,
+                make informed choices and share what they&apos;ve learned.
+                Whether you&apos;re putting together your first PC or
+                trying to get more out of your current setup,
+                the information should be easy to find.
+              </p>
+
+              <div className="mt-10 border-t border-white/20 pt-6">
+                <p className="text-xs font-bold tracking-[0.2em] text-neutral-300">
+                  BUILT AROUND THE PEOPLE WHO PLAY
+                </p>
+                <Link
+                  href="/account"
+                  className="mt-5 inline-block border-b border-lime-300 pb-1.5 text-sm font-bold text-lime-300 transition hover:border-white hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+                >
+                  Explore the account area ↗
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* FOOTER */}
