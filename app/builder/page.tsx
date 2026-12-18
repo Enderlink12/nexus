@@ -549,20 +549,20 @@ function BuilderContent() {
 
   return (
     <main className="mx-auto max-w-[1400px] px-4 py-10 text-[#f5f5ed] sm:px-6 lg:py-14">
-      {/* Header */}
+      {/* HEADER */}
       <div className="mb-8 flex flex-col gap-6 border-b border-white/15 pb-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="mb-3 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#d9ff70]">
             <span className="h-2 w-2 rounded-full bg-[#d9ff70]" aria-hidden="true" />
             <span>
-              {CPU_PARTS.length} CPUs · {GPU_PARTS.length} GPUs · Full 8-Slot Planner
+              {CPU_PARTS.length} CPUs · {GPU_PARTS.length} GPUs · 8-Slot Planner
             </span>
           </p>
           <h1 className="text-4xl font-black tracking-[-0.04em] text-white sm:text-5xl">
             NEXUS BUILDER<span className="text-[#d9ff70]">.</span>
           </h1>
           <p className="mt-2 max-w-2xl text-base text-[#c5cab9] sm:text-lg">
-            Plan a full PC with live socket, RAM, case-fit, and power-supply checks—then shop each part directly across major stores.
+            Start from a preset or customize every part, verify compatibility live, compare store listings, and estimate power and FPS below.
           </p>
         </div>
 
@@ -601,7 +601,7 @@ function BuilderContent() {
         </div>
       </div>
 
-      {/* Feedback Banner */}
+      {/* FEEDBACK BANNER */}
       {feedback && (
         <div
           role="status"
@@ -616,7 +616,7 @@ function BuilderContent() {
         </div>
       )}
 
-      {/* Quick Starter Presets */}
+      {/* QUICK STARTER BUILDS */}
       <section aria-labelledby="starter-builds-heading" className="mb-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -680,47 +680,52 @@ function BuilderContent() {
         </div>
       </section>
 
-      {/* Main Builder Grid */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-        {/* LEFT COLUMN: 8-Slot Hardware Picker + Saved Builds */}
-        <div className="space-y-6">
-          <section
-            aria-labelledby="hardware-config"
-            className="border border-white/15 bg-[#111310] p-5 sm:p-6"
-          >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <h2
-                id="hardware-config"
-                className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+      {/* MAIN WORKSPACE: LEFT = PICK PARTS, RIGHT = STICKY SUMMARY & BUY */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.85fr)]">
+        {/* LEFT: PICK YOUR PARTS */}
+        <section
+          aria-labelledby="hardware-config"
+          className="border border-white/15 bg-[#111310] p-5 sm:p-6"
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+            <h2
+              id="hardware-config"
+              className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+            >
+              1. Pick Your Parts
+            </h2>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#a5aa9a]">
+              Inline shop links → {activeStore.label}
+            </span>
+          </div>
+
+          <div className="space-y-8">
+            {/* Build Name */}
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="build-name"
+                className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#c5cab9]"
               >
-                1. Hardware Configuration
-              </h2>
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#a5aa9a]">
-                Shop links → {activeStore.label}
-              </span>
+                Build Name (Optional)
+              </label>
+              <input
+                id="build-name"
+                type="text"
+                maxLength={40}
+                value={buildName}
+                onChange={(e) => updateBuild({}, e.target.value)}
+                placeholder="e.g. Desk Rig 2026"
+                className="w-full border border-white/20 bg-[#191c16] px-3.5 py-2.5 text-sm text-white placeholder:text-[#7f8575] focus:border-[#d9ff70] focus:outline-none"
+              />
             </div>
 
+            {/* GROUP A: CORE COMPONENTS */}
             <div className="space-y-5">
-              {/* Build Name */}
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="build-name"
-                  className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#c5cab9]"
-                >
-                  Build Name (Optional)
-                </label>
-                <input
-                  id="build-name"
-                  type="text"
-                  maxLength={40}
-                  value={buildName}
-                  onChange={(e) => updateBuild({}, e.target.value)}
-                  placeholder="e.g. Desk Rig 2026"
-                  className="w-full border border-white/20 bg-[#191c16] px-3.5 py-2.5 text-sm text-white placeholder:text-[#7f8575] focus:border-[#d9ff70] focus:outline-none"
-                />
-              </div>
+              <h3 className="border-l-2 border-[#d9ff70] pl-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-white">
+                Core Components
+              </h3>
 
-              {/* CPU with Brand Filter + Inline Shop */}
+              {/* CPU */}
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -731,12 +736,7 @@ function BuilderContent() {
                       Processor (CPU)
                     </label>
                     <InlineShopLink
-                      href={getPartShopUrl(
-                        "cpu",
-                        build.cpu,
-                        shopRegion,
-                        activeStore.id
-                      )}
+                      href={getPartShopUrl("cpu", build.cpu, shopRegion, activeStore.id)}
                       label={build.cpu}
                       storeName={activeStore.label}
                     />
@@ -772,8 +772,7 @@ function BuilderContent() {
                       value={part.name}
                       className="bg-[#141712] text-[#f5f5ed]"
                     >
-                      {part.name} ({part.socket} · {part.coresThreads} ·{" "}
-                      {part.powerWatts}W)
+                      {part.name} ({part.socket} · {part.coresThreads} · {part.powerWatts}W)
                     </option>
                   ))}
                 </select>
@@ -792,7 +791,7 @@ function BuilderContent() {
                 )}
               </div>
 
-              {/* GPU with Brand Filter + Inline Shop */}
+              {/* GPU */}
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
@@ -803,12 +802,7 @@ function BuilderContent() {
                       Graphics Card (GPU)
                     </label>
                     <InlineShopLink
-                      href={getPartShopUrl(
-                        "gpu",
-                        build.gpu,
-                        shopRegion,
-                        activeStore.id
-                      )}
+                      href={getPartShopUrl("gpu", build.gpu, shopRegion, activeStore.id)}
                       label={build.gpu}
                       storeName={activeStore.label}
                     />
@@ -844,8 +838,7 @@ function BuilderContent() {
                       value={part.name}
                       className="bg-[#141712] text-[#f5f5ed]"
                     >
-                      {part.name} ({part.vramGb}GB {part.memoryGen} ·{" "}
-                      {part.powerWatts}W)
+                      {part.name} ({part.vramGb}GB {part.memoryGen} · {part.powerWatts}W)
                     </option>
                   ))}
                 </select>
@@ -858,8 +851,7 @@ function BuilderContent() {
                     >
                       {selectedGpu.brand}
                     </span>
-                    {selectedGpu.vramGb}GB {selectedGpu.memoryGen} ·{" "}
-                    {selectedGpu.powerWatts}W
+                    {selectedGpu.vramGb}GB {selectedGpu.memoryGen} · {selectedGpu.powerWatts}W
                     {selectedGpu.minRecommendedPsu
                       ? ` · ${selectedGpu.minRecommendedPsu}W+ PSU ref`
                       : ""}
@@ -867,48 +859,8 @@ function BuilderContent() {
                 )}
               </div>
 
-              {/* 2-Column Grid for Remaining 6 Slots */}
-              <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
-                {/* RAM */}
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="ram-select"
-                      className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
-                    >
-                      Memory (RAM)
-                    </label>
-                    <InlineShopLink
-                      href={getPartShopUrl(
-                        "ram",
-                        build.ram,
-                        shopRegion,
-                        activeStore.id
-                      )}
-                      label={build.ram}
-                      storeName={activeStore.label}
-                    />
-                  </div>
-                  <select
-                    id="ram-select"
-                    value={build.ram}
-                    onChange={(e) => updateBuild({ ram: e.target.value })}
-                    style={{ colorScheme: "dark" }}
-                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
-                  >
-                    {RAM_PARTS.map((part) => (
-                      <option
-                        key={part.name}
-                        value={part.name}
-                        className="bg-[#141712] text-[#f5f5ed]"
-                      >
-                        {part.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Motherboard */}
+              {/* Motherboard + RAM */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -931,9 +883,7 @@ function BuilderContent() {
                   <select
                     id="mobo-select"
                     value={build.motherboard}
-                    onChange={(e) =>
-                      updateBuild({ motherboard: e.target.value })
-                    }
+                    onChange={(e) => updateBuild({ motherboard: e.target.value })}
                     style={{ colorScheme: "dark" }}
                     className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
                   >
@@ -949,7 +899,48 @@ function BuilderContent() {
                   </select>
                 </div>
 
-                {/* Storage */}
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="ram-select"
+                      className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                    >
+                      Memory (RAM)
+                    </label>
+                    <InlineShopLink
+                      href={getPartShopUrl("ram", build.ram, shopRegion, activeStore.id)}
+                      label={build.ram}
+                      storeName={activeStore.label}
+                    />
+                  </div>
+                  <select
+                    id="ram-select"
+                    value={build.ram}
+                    onChange={(e) => updateBuild({ ram: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {RAM_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* GROUP B: STORAGE & COOLING */}
+            <div className="space-y-4 border-t border-white/10 pt-6">
+              <h3 className="border-l-2 border-[#d9ff70] pl-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-white">
+                Storage &amp; Cooling
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -988,7 +979,6 @@ function BuilderContent() {
                   </select>
                 </div>
 
-                {/* CPU Cooler */}
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -1026,8 +1016,16 @@ function BuilderContent() {
                     ))}
                   </select>
                 </div>
+              </div>
+            </div>
 
-                {/* Power Supply */}
+            {/* GROUP C: POWER & CASE */}
+            <div className="space-y-4 border-t border-white/10 pt-6">
+              <h3 className="border-l-2 border-[#d9ff70] pl-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-white">
+                Power &amp; Case
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -1037,12 +1035,7 @@ function BuilderContent() {
                       Power Supply (PSU)
                     </label>
                     <InlineShopLink
-                      href={getPartShopUrl(
-                        "psu",
-                        build.psu,
-                        shopRegion,
-                        activeStore.id
-                      )}
+                      href={getPartShopUrl("psu", build.psu, shopRegion, activeStore.id)}
                       label={build.psu}
                       storeName={activeStore.label}
                     />
@@ -1066,7 +1059,6 @@ function BuilderContent() {
                   </select>
                 </div>
 
-                {/* PC Case */}
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -1106,319 +1098,315 @@ function BuilderContent() {
                 </div>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Saved Builds */}
-          {savedBuilds.length > 0 && (
-            <section
-              aria-labelledby="saved-builds-heading"
-              className="border border-white/15 bg-[#111310] p-5 sm:p-6"
-            >
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3
-                  id="saved-builds-heading"
-                  className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#d9ff70]"
-                >
-                  Saved Builds (This Browser)
-                </h3>
-                <span className="font-mono text-[11px] text-[#a5aa9a]">
-                  {savedBuilds.length}/{MAX_SAVED_BUILDS}
-                </span>
-              </div>
-
-              <div className="space-y-2.5">
-                {savedBuilds.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 border border-white/12 bg-[#0b0c0b] px-3.5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-white">
-                        {item.name}
-                        {item.savedAt && (
-                          <span className="ml-2 font-mono text-[10px] font-normal text-[#a5aa9a]">
-                            {item.savedAt}
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-xs text-[#c5cab9]">
-                        {item.cpu} · {item.gpu} · {item.ram}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateBuild(
-                            {
-                              cpu: item.cpu,
-                              gpu: item.gpu,
-                              ram: item.ram,
-                              motherboard: item.motherboard,
-                              storage: item.storage,
-                              cooler: item.cooler,
-                              psu: item.psu,
-                              pcCase: item.pcCase,
-                            },
-                            item.name
-                          )
-                        }
-                        className="cursor-pointer border border-[#d9ff70]/60 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#d9ff70] transition hover:bg-[#d9ff70] hover:text-[#0b0c0b]"
-                      >
-                        Load
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSavedBuild(item.id)}
-                        aria-label={`Delete saved build ${item.name}`}
-                        className="cursor-pointer border border-white/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#c5cab9] transition hover:border-red-400/60 hover:text-red-300"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {/* RIGHT COLUMN: Compatibility, Power & FPS, Shop Each Part */}
-        <div className="space-y-6">
-          {/* Live Compatibility Check */}
-          <section
-            aria-labelledby="compat-check-heading"
-            className="border border-white/15 bg-[#111310] p-5 sm:p-6"
-          >
-            <div className="mb-4 flex items-center justify-between gap-2">
+        {/* RIGHT: STICKY BUILD SUMMARY, COMPATIBILITY & SHOP LINKS */}
+        <aside
+          aria-labelledby="build-summary-heading"
+          className="border border-[#d9ff70]/35 bg-[#111310] p-5 sm:p-6 lg:sticky lg:top-28"
+        >
+          {/* Summary Header */}
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-4">
+            <div className="min-w-0">
               <h2
-                id="compat-check-heading"
+                id="build-summary-heading"
                 className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
               >
-                2. Compatibility Check
+                2. Your Build
               </h2>
-              <span
-                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                  errorCount > 0
-                    ? "border-red-400/50 bg-red-500/15 text-red-200"
-                    : warningCount > 0
-                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
-                    : "border-[#d9ff70]/50 bg-[#d9ff70]/15 text-[#d9ff70]"
+              <p className="mt-0.5 truncate text-xs text-[#c5cab9]">{displayName}</p>
+            </div>
+
+            <span
+              className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                errorCount > 0
+                  ? "border-red-400/50 bg-red-500/15 text-red-200"
+                  : warningCount > 0
+                  ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                  : "border-[#d9ff70]/50 bg-[#d9ff70]/15 text-[#d9ff70]"
+              }`}
+            >
+              {errorCount > 0
+                ? `${errorCount} Issue${errorCount === 1 ? "" : "s"}`
+                : warningCount > 0
+                ? `${warningCount} Tip${warningCount === 1 ? "" : "s"}`
+                : "All Clear"}
+            </span>
+          </div>
+
+          {/* Compatibility Notices */}
+          <div className="mb-4 space-y-2">
+            {notices.map((notice) => (
+              <div
+                key={notice.id}
+                className={`border px-3 py-2 text-xs ${
+                  notice.severity === "error"
+                    ? "border-red-400/45 bg-red-500/10 text-red-100"
+                    : notice.severity === "warning"
+                    ? "border-amber-400/45 bg-amber-500/10 text-amber-100"
+                    : "border-[#d9ff70]/45 bg-[#d9ff70]/10 text-[#e8ffb0]"
                 }`}
               >
-                {errorCount > 0
-                  ? `${errorCount} Issue${errorCount === 1 ? "" : "s"}`
-                  : warningCount > 0
-                  ? `${warningCount} Tip${warningCount === 1 ? "" : "s"}`
-                  : "All Clear"}
-              </span>
-            </div>
+                <p className="font-black uppercase tracking-[0.06em]">{notice.title}</p>
+                <p className="mt-0.5 opacity-90">{notice.detail}</p>
+              </div>
+            ))}
+          </div>
 
-            <div className="space-y-2.5">
-              {notices.map((notice) => (
-                <div
-                  key={notice.id}
-                  className={`border px-3.5 py-2.5 text-sm ${
-                    notice.severity === "error"
-                      ? "border-red-400/45 bg-red-500/10 text-red-100"
-                      : notice.severity === "warning"
-                      ? "border-amber-400/45 bg-amber-500/10 text-amber-100"
-                      : "border-[#d9ff70]/45 bg-[#d9ff70]/10 text-[#e8ffb0]"
+          {/* Quick Power Glance + Jump to Performance */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border border-white/12 bg-[#0b0c0b] px-3 py-2.5 font-mono text-[11px]">
+            <span className="text-[#c5cab9]">
+              Est. draw <strong className="text-white">~{powerInfo.totalDraw}W</strong> · Rec.{" "}
+              <strong className="text-[#d9ff70]">{powerInfo.recommendedPsu}W+</strong>
+            </span>
+            <a
+              href="#performance-section"
+              className="font-bold uppercase tracking-[0.08em] underline-offset-4 hover:underline"
+            >
+              <span className="text-[#d9ff70]">Power &amp; FPS ↓</span>
+            </a>
+          </div>
+
+          {/* Store Region & Default Store Controls */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#a5aa9a]">
+              Parts &amp; Store Search
+            </span>
+            <div
+              role="group"
+              aria-label="Store region"
+              className="flex items-center border border-white/20 bg-[#0b0c0b]"
+            >
+              {(["CA", "US"] as const).map((region) => (
+                <button
+                  key={region}
+                  type="button"
+                  aria-pressed={shopRegion === region}
+                  onClick={() => updateShopPrefs(region, preferredStore)}
+                  className={`cursor-pointer px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                    shopRegion === region
+                      ? "bg-[#d9ff70] text-[#0b0c0b]"
+                      : "text-[#c5cab9] hover:text-white"
                   }`}
                 >
-                  <p className="text-xs font-black uppercase tracking-[0.08em]">
-                    {notice.title}
-                  </p>
-                  <p className="mt-1 text-xs opacity-90">{notice.detail}</p>
-                </div>
+                  {region}
+                </button>
               ))}
             </div>
-          </section>
+          </div>
 
-          {/* Calculators */}
-          <section
-            aria-labelledby="performance-metrics"
-            className="border border-white/15 bg-[#111310] p-5 sm:p-6"
-          >
-            <h2
-              id="performance-metrics"
-              className="mb-5 text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
-            >
-              3. Power &amp; Performance
-            </h2>
-            <div className="space-y-5">
-              <PsuCalculator
-                cpu={build.cpu}
-                gpu={build.gpu}
-                psuWatts={selectedPsu?.watts}
-              />
-              <FpsEstimator cpu={build.cpu} gpu={build.gpu} />
-            </div>
-          </section>
-
-          {/* Spec Sheet & Shop Each Part */}
-          <section
-            aria-labelledby="shop-build-heading"
-            className="border border-[#d9ff70]/35 bg-[#111310] p-5 sm:p-6"
-          >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="shop-build-heading"
-                  className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {regionStores.map((store) => {
+              const isSelected = activeStore.id === store.id;
+              return (
+                <button
+                  key={store.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => updateShopPrefs(shopRegion, store.id)}
+                  className={`cursor-pointer border px-2 py-1 font-mono text-[10px] font-bold uppercase transition ${
+                    isSelected
+                      ? "border-[#d9ff70] bg-[#d9ff70]/15 text-[#d9ff70]"
+                      : "border-white/15 bg-white/[0.03] text-[#c5cab9] hover:border-white/35 hover:text-white"
+                  }`}
                 >
-                  4. Shop This Build
-                </h2>
-                <p className="mt-0.5 text-xs text-[#a5aa9a]">{displayName}</p>
-              </div>
+                  {store.shortLabel}
+                </button>
+              );
+            })}
+          </div>
 
-              {/* CA / US Toggle */}
-              <div
-                role="group"
-                aria-label="Store region"
-                className="flex items-center border border-white/20 bg-[#0b0c0b]"
-              >
-                {(["CA", "US"] as const).map((region) => (
-                  <button
-                    key={region}
-                    type="button"
-                    aria-pressed={shopRegion === region}
-                    onClick={() => updateShopPrefs(region, preferredStore)}
-                    className={`cursor-pointer px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition ${
-                      shopRegion === region
-                        ? "bg-[#d9ff70] text-[#0b0c0b]"
-                        : "text-[#c5cab9] hover:text-white"
-                    }`}
-                  >
-                    {region}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Preferred Store Picker */}
-            <div className="mb-4 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#a5aa9a]">
-                Default:
-              </span>
-              {regionStores.map((store) => {
-                const isSelected = activeStore.id === store.id;
-                return (
-                  <button
-                    key={store.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => updateShopPrefs(shopRegion, store.id)}
-                    className={`cursor-pointer border px-2 py-1 font-mono text-[10px] font-bold uppercase transition ${
-                      isSelected
-                        ? "border-[#d9ff70] bg-[#d9ff70]/15 text-[#d9ff70]"
-                        : "border-white/15 bg-white/[0.03] text-[#c5cab9] hover:border-white/35 hover:text-white"
-                    }`}
-                  >
-                    {store.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Part Rows with Multi-Store Search Pills */}
-            <div className="divide-y divide-white/10">
-              {SPEC_ROWS.map(({ slot, label }) => {
-                const partName = build[slot];
-                const links = getPartShopLinks(slot, partName, shopRegion);
-
-                return (
-                  <div key={slot} className="py-3">
-                    <div className="mb-2 flex items-baseline justify-between gap-3">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#a5aa9a]">
-                        {label}
-                      </span>
-                      <span className="text-right text-xs font-semibold text-white sm:text-sm">
-                        {partName}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      {links.map((store) => {
-                        const isDefault = store.id === activeStore.id;
-                        return (
-                          <a
-                            key={store.id}
-                            href={store.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Search ${partName} on ${store.label}`}
-                            className={`group inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em] transition ${
-                              isDefault
-                                ? "border-[#d9ff70]/70 bg-[#d9ff70]/15 hover:bg-[#d9ff70]"
-                                : "border-white/15 bg-[#0b0c0b] hover:border-[#d9ff70]"
-                            }`}
-                          >
-                            <span
-                              className={
-                                isDefault
-                                  ? "text-[#d9ff70] transition group-hover:text-[#0b0c0b]"
-                                  : "text-[#c5cab9] transition group-hover:text-[#d9ff70]"
-                              }
-                            >
-                              {store.shortLabel} ↗
-                            </span>
-                          </a>
-                        );
-                      })}
-                    </div>
+          {/* 8-Part Compact Spec & Buy List */}
+          <div className="divide-y divide-white/10">
+            {SPEC_ROWS.map(({ slot, label }) => {
+              const partName = build[slot];
+              const links = getPartShopLinks(slot, partName, shopRegion);
+              return (
+                <div key={slot} className="py-2.5">
+                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                    <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#a5aa9a]">
+                      {label}
+                    </span>
+                    <span className="text-right text-xs font-semibold text-white">
+                      {partName}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {links.map((store) => {
+                      const isDefault = store.id === activeStore.id;
+                      return (
+                        <a
+                          key={store.id}
+                          href={store.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Search ${partName} on ${store.label}`}
+                          className={`group inline-flex items-center border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
+                            isDefault
+                              ? "border-[#d9ff70]/70 bg-[#d9ff70]/15 hover:bg-[#d9ff70]"
+                              : "border-white/15 bg-[#0b0c0b] hover:border-[#d9ff70]"
+                          }`}
+                        >
+                          <span
+                            className={
+                              isDefault
+                                ? "text-[#d9ff70] transition group-hover:text-[#0b0c0b]"
+                                : "text-[#c5cab9] transition group-hover:text-[#d9ff70]"
+                            }
+                          >
+                            {store.shortLabel} ↗
+                          </span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-            <p className="mt-3 text-[11px] leading-relaxed text-[#8d9282]">
-              Links open live store search results so you can compare stock and current prices. Double-check exact model, socket, size, and seller before buying.
-            </p>
+          <p className="mt-3 text-[11px] leading-relaxed text-[#8d9282]">
+            Links open live store searches—verify exact model, socket, size, and seller before buying.
+          </p>
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                onClick={handleCopyShoppingList}
-                className="cursor-pointer border border-[#d9ff70] bg-[#d9ff70] px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#0b0c0b] transition hover:bg-transparent hover:text-[#d9ff70]"
-              >
-                {feedback?.type === "shop"
-                  ? "Shopping List Copied ✓"
-                  : "Copy Shopping List"}
-              </button>
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={handleCopyShoppingList}
+              className="w-full cursor-pointer border border-[#d9ff70] bg-[#d9ff70] px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-[#0b0c0b] transition hover:bg-transparent hover:text-[#d9ff70]"
+            >
+              {feedback?.type === "shop"
+                ? "Shopping List Copied ✓"
+                : `Copy Shopping List (${activeStore.shortLabel})`}
+            </button>
 
+            <div className="grid grid-cols-2 gap-2">
               <Link
                 href="/compatibility"
-                className="group inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] transition hover:border-[#d9ff70]"
+                className="group flex items-center justify-center gap-1 border border-white/25 bg-white/[0.04] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition hover:border-[#d9ff70]"
               >
                 <span className="text-white transition group-hover:text-[#d9ff70]">
-                  Full PC Checker
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-white transition group-hover:text-[#d9ff70]"
-                >
-                  ↗
+                  PC Checker ↗
                 </span>
               </Link>
-
               <Link
                 href="/games"
-                className="group inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] transition hover:border-[#d9ff70]"
+                className="group flex items-center justify-center gap-1 border border-white/25 bg-white/[0.04] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition hover:border-[#d9ff70]"
               >
                 <span className="text-white transition group-hover:text-[#d9ff70]">
-                  Browse Games
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-white transition group-hover:text-[#d9ff70]"
-                >
-                  ↗
+                  Games ↗
                 </span>
               </Link>
             </div>
-          </section>
-        </div>
+          </div>
+        </aside>
       </div>
+
+      {/* FULL-WIDTH ROW: POWER & FPS ESTIMATES SIDE-BY-SIDE */}
+      <section
+        id="performance-section"
+        aria-labelledby="performance-metrics"
+        className="mt-10 scroll-mt-28 border border-white/15 bg-[#111310] p-5 sm:p-6"
+      >
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+          <h2
+            id="performance-metrics"
+            className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+          >
+            3. Power &amp; FPS Estimates
+          </h2>
+          <span className="font-mono text-[11px] text-[#a5aa9a]">
+            {build.cpu} + {build.gpu}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <PsuCalculator
+            cpu={build.cpu}
+            gpu={build.gpu}
+            psuWatts={selectedPsu?.watts}
+          />
+          <FpsEstimator cpu={build.cpu} gpu={build.gpu} />
+        </div>
+      </section>
+
+      {/* BOTTOM FULL-WIDTH ROW: SAVED BUILDS */}
+      {savedBuilds.length > 0 && (
+        <section
+          aria-labelledby="saved-builds-heading"
+          className="mt-8 border border-white/15 bg-[#111310] p-5 sm:p-6"
+        >
+          <div className="mb-4 flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <h2
+              id="saved-builds-heading"
+              className="text-base font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+            >
+              Saved Builds (This Browser)
+            </h2>
+            <span className="font-mono text-[11px] text-[#a5aa9a]">
+              {savedBuilds.length}/{MAX_SAVED_BUILDS}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {savedBuilds.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 border border-white/12 bg-[#0b0c0b] p-4"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-white">
+                    {item.name}
+                    {item.savedAt && (
+                      <span className="ml-2 font-mono text-[10px] font-normal text-[#a5aa9a]">
+                        {item.savedAt}
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-[#c5cab9]">{item.cpu}</p>
+                  <p className="truncate text-xs text-[#c5cab9]">{item.gpu}</p>
+                  <p className="mt-1 truncate font-mono text-[10px] text-[#a5aa9a]">
+                    {item.ram} · {item.psu}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateBuild(
+                        {
+                          cpu: item.cpu,
+                          gpu: item.gpu,
+                          ram: item.ram,
+                          motherboard: item.motherboard,
+                          storage: item.storage,
+                          cooler: item.cooler,
+                          psu: item.psu,
+                          pcCase: item.pcCase,
+                        },
+                        item.name
+                      )
+                    }
+                    className="flex-1 cursor-pointer border border-[#d9ff70]/60 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#d9ff70] transition hover:bg-[#d9ff70] hover:text-[#0b0c0b]"
+                  >
+                    Load
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSavedBuild(item.id)}
+                    aria-label={`Delete saved build ${item.name}`}
+                    className="cursor-pointer border border-white/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#c5cab9] transition hover:border-red-400/60 hover:text-red-300"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
