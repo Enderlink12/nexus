@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ALL_GAMES, NexusGame } from "../../lib/games-data";
 import {
@@ -15,32 +15,126 @@ const filters = [
   "Party", "Horror", "Strategy", "Action",
 ];
 
+type SortOption = "featured" | "az" | "za";
+
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: "featured", label: "FEATURED FIRST" },
+  { value: "az", label: "A–Z" },
+  { value: "za", label: "Z–A" },
+];
+
+const featuredGames = ALL_GAMES.filter((game) => game.featured);
+
+const genreCounts = ALL_GAMES.reduce<Record<string, number>>((counts, game) => {
+  counts[game.genre] = (counts[game.genre] ?? 0) + 1;
+  return counts;
+}, {});
+
+const totalGenres = Object.keys(genreCounts).length;
+
+const overlayTextShadow = { textShadow: "0 2px 10px rgba(0, 0, 0, 0.9)" };
+
 export default function GamesPage() {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All Games");
+  const [sortBy, setSortBy] = useState<SortOption>("featured");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (
+        event.key === "/" &&
+        !isTyping &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const normalizedSearch = search.trim().toLowerCase();
 
   const filteredGames = useMemo(() => {
-    return ALL_GAMES.filter((game) => {
-      const matchesSearch = game.name.toLowerCase().includes(search.toLowerCase());
-      const matchesFilter = activeFilter === "All Games" || game.genre === activeFilter;
+    const matches = ALL_GAMES.filter((game) => {
+      const matchesSearch =
+        !normalizedSearch ||
+        game.name.toLowerCase().includes(normalizedSearch) ||
+        game.genre.toLowerCase().includes(normalizedSearch) ||
+        game.platform.toLowerCase().includes(normalizedSearch) ||
+        game.initials.toLowerCase().includes(normalizedSearch);
+
+      const matchesFilter =
+        activeFilter === "All Games" || game.genre === activeFilter;
+
       return matchesSearch && matchesFilter;
     });
-  }, [search, activeFilter]);
 
-  const featuredGames = ALL_GAMES.filter((game) => game.featured);
+    if (sortBy === "az") {
+      return [...matches].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    if (sortBy === "za") {
+      return [...matches].sort((a, b) => b.name.localeCompare(a.name));
+    }
+
+    return [...matches].sort(
+      (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+    );
+  }, [normalizedSearch, activeFilter, sortBy]);
+
+  const hasActiveControls =
+    normalizedSearch.length > 0 ||
+    activeFilter !== "All Games" ||
+    sortBy !== "featured";
+
+  function resetControls() {
+    setSearch("");
+    setActiveFilter("All Games");
+    setSortBy("featured");
+  }
 
   function renderGameCard(game: NexusGame, index: number, featured = false) {
+    const displayNumber = String(index + 1).padStart(2, "0");
+
     const content = featured ? (
       <>
         <div
           className="game-art game-art-image"
-          style={{
-            backgroundImage: `linear-gradient(0deg, rgba(5, 7, 8, 0.94) 0%, rgba(5, 7, 8, 0.12) 75%), url("${game.image}")`,
-          }}
+          style={
+            game.image
+              ? {
+                  backgroundImage: `linear-gradient(0deg, rgba(5, 7, 8, 0.96) 0%, rgba(5, 7, 8, 0.56) 46%, rgba(5, 7, 8, 0.34) 100%), url("${game.image}")`,
+                }
+              : undefined
+          }
         >
-          <span className="game-art-initials">{game.initials}</span>
-          <span className="game-art-number">0{index + 1}</span>
-          <span className="game-art-overlay-label">LIVE PC CHECKER</span>
+          <span className="game-art-initials" style={overlayTextShadow}>
+            {game.initials}
+          </span>
+          <span className="game-art-number" style={overlayTextShadow}>
+            {displayNumber}
+          </span>
+          <span className="game-art-overlay-label" style={overlayTextShadow}>
+            LIVE PC CHECKER
+          </span>
         </div>
         <div className="featured-info">
           <div>
@@ -50,14 +144,16 @@ export default function GamesPage() {
               <GameRigBadge slug={game.slug} />
             </div>
           </div>
-          <span className="coming-soon">CHECK PC & SPECS <span aria-hidden="true">↗</span></span>
+          <span className="coming-soon">
+            CHECK PC &amp; SPECS <span aria-hidden="true">↗</span>
+          </span>
         </div>
       </>
     ) : (
       <>
         <div className="library-game-art">
           <span>{game.initials}</span>
-          <small>{String(index + 1).padStart(2, "0")}</small>
+          <small>{displayNumber}</small>
         </div>
         <div className="library-game-info">
           <span>{game.genre}</span>
@@ -67,7 +163,9 @@ export default function GamesPage() {
             <GameRigBadge slug={game.slug} />
           </div>
         </div>
-        <div className="game-card-status">CHECK PC & SPECS <span aria-hidden="true">↗</span></div>
+        <div className="game-card-status">
+          CHECK PC &amp; SPECS <span aria-hidden="true">↗</span>
+        </div>
       </>
     );
 
@@ -86,17 +184,46 @@ export default function GamesPage() {
     <RigProvider>
       <main className="games-page">
         <section className="games-hero">
-          <div className="games-eyebrow"><span aria-hidden="true" /> THE NEXUS GAME DATABASE</div>
+          <div className="games-eyebrow">
+            <span aria-hidden="true" /> THE NEXUS GAME DATABASE
+          </div>
           <h1>FIND YOUR<br /><span>NEXT GAME.</span></h1>
           <p>
-            Explore 40 games, test your PC hardware live on every page, and see
-            targeted upgrade recommendations before you play.
+            Explore {ALL_GAMES.length} games, check your PC benchmarks live on
+            every page, and see targeted upgrade recommendations before you play.
           </p>
           <div className="games-hero-stats">
-            <div><strong>40</strong><span>LIVE GAME PROFILES</span></div>
-            <div><strong>14</strong><span>GENRES</span></div>
-            <div><strong>942</strong><span>BENCHMARKED PARTS</span></div>
+            <div>
+              <strong>{ALL_GAMES.length}</strong>
+              <span>LIVE GAME PROFILES</span>
+            </div>
+            <div>
+              <strong>{totalGenres}</strong>
+              <span>GENRES</span>
+            </div>
+            <div>
+              <strong>942</strong>
+              <span>BENCHMARKED PARTS</span>
+            </div>
           </div>
+          <a
+            href="#library"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              marginTop: "24px",
+              paddingBottom: "6px",
+              borderBottom: "1px solid #bef264",
+              color: "#bef264",
+              fontSize: "13px",
+              fontWeight: 700,
+              letterSpacing: "0.14em",
+              textDecoration: "none",
+            }}
+          >
+            BROWSE ALL {ALL_GAMES.length} GAMES <span aria-hidden="true">↓</span>
+          </a>
         </section>
 
         <section className="featured-section">
@@ -105,7 +232,9 @@ export default function GamesPage() {
               <span className="section-kicker">START HERE</span>
               <h2>FEATURED GAMES<span>.</span></h2>
             </div>
-            <span className="section-count">01 — 04</span>
+            <span className="section-count">
+              01 — {String(featuredGames.length).padStart(2, "0")}
+            </span>
           </div>
 
           <div className="featured-grid">
@@ -113,39 +242,159 @@ export default function GamesPage() {
           </div>
         </section>
 
-        <section className="game-library" id="library">
+        <section
+          className="game-library"
+          id="library"
+          style={{ scrollMarginTop: "96px" }}
+        >
           <div className="section-heading library-heading">
             <div>
-              <span className="section-kicker">THE DATABASE</span>
+              <span className="section-kicker">THE DATABASE · BENCHMARKS</span>
               <h2>GAME LIBRARY<span>.</span></h2>
-              <p>Click any of the 40 games below to run an instant PC compatibility check.</p>
+              <p>
+                Click any of the {ALL_GAMES.length} games below to run an instant
+                PC compatibility check.
+              </p>
             </div>
-            <span className="library-total">{filteredGames.length} GAMES</span>
+            <span className="library-total" aria-live="polite">
+              {filteredGames.length} OF {ALL_GAMES.length} GAMES
+            </span>
           </div>
 
           <RigStatusBanner />
 
           <div className="game-search">
-            <span>⌕</span>
+            <span aria-hidden="true">⌕</span>
             <input
+              ref={searchInputRef}
               type="search"
-              placeholder="Search all 40 games..."
+              placeholder={`Search ${ALL_GAMES.length} games, genres, or platforms... (press /)`}
+              aria-label="Search games by name, genre, or platform"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setSearch("");
+                }
+              }}
             />
-            {search && <button onClick={() => setSearch("")}>CLEAR ×</button>}
+            {search && (
+              <button type="button" onClick={() => setSearch("")}>
+                CLEAR ×
+              </button>
+            )}
           </div>
 
-          <div className="genre-filters">
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                className={activeFilter === filter ? "selected" : ""}
-                onClick={() => setActiveFilter(filter)}
+          <div
+            className="genre-filters"
+            role="group"
+            aria-label="Filter games by genre"
+          >
+            {filters.map((filter) => {
+              const isSelected = activeFilter === filter;
+              const count =
+                filter === "All Games"
+                  ? ALL_GAMES.length
+                  : genreCounts[filter] ?? 0;
+
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={isSelected ? "selected" : ""}
+                  onClick={() => setActiveFilter(filter)}
+                >
+                  {filter}
+                  <span
+                    style={{
+                      marginLeft: "6px",
+                      opacity: isSelected ? 0.8 : 0.72,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              marginTop: "16px",
+              marginBottom: "24px",
+            }}
+          >
+            <div
+              role="group"
+              aria-label="Sort games"
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}
+            >
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  letterSpacing: "0.16em",
+                  color: "#d4d4d4",
+                  marginRight: "4px",
+                }}
               >
-                {filter}
+                SORT:
+              </span>
+              {SORT_OPTIONS.map((option) => {
+                const isActive = sortBy === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setSortBy(option.value)}
+                    style={{
+                      padding: "6px 12px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      letterSpacing: "0.14em",
+                      cursor: "pointer",
+                      border: isActive
+                        ? "1px solid #bef264"
+                        : "1px solid rgba(255, 255, 255, 0.25)",
+                      backgroundColor: isActive
+                        ? "#bef264"
+                        : "rgba(255, 255, 255, 0.05)",
+                      color: isActive ? "#050708" : "#e5e5e5",
+                      transition: "all 0.2s ease",
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {hasActiveControls && (
+              <button
+                type="button"
+                onClick={resetControls}
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  cursor: "pointer",
+                  border: "1px solid rgba(190, 242, 100, 0.55)",
+                  backgroundColor: "transparent",
+                  color: "#bef264",
+                }}
+              >
+                RESET FILTERS ×
               </button>
-            ))}
+            )}
           </div>
 
           {filteredGames.length > 0 ? (
@@ -156,7 +405,7 @@ export default function GamesPage() {
             <div className="no-games">
               <h3>NO GAMES FOUND.</h3>
               <p>Try another search or choose a different genre.</p>
-              <button onClick={() => { setSearch(""); setActiveFilter("All Games"); }}>
+              <button type="button" onClick={resetControls}>
                 RESET FILTERS <span aria-hidden="true">↗</span>
               </button>
             </div>
@@ -165,12 +414,14 @@ export default function GamesPage() {
 
         <section className="games-bottom">
           <span>MORE THAN JUST A GAME LIST.</span>
-          <h2>KNOW WHAT<br />YOU'RE PLAYING.</h2>
+          <h2>KNOW WHAT<br />YOU&apos;RE PLAYING.</h2>
           <p>
             Every game in our library includes an instant PC compatibility benchmark,
             bottleneck analysis, and upgrade suggestions.
           </p>
-          <Link href="/compatibility">OPEN FULL PC CHECKER <span aria-hidden="true">↗</span></Link>
+          <Link href="/compatibility">
+            OPEN FULL PC CHECKER <span aria-hidden="true">↗</span>
+          </Link>
         </section>
 
         <footer className="games-footer">
