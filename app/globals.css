@@ -5703,3 +5703,69 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   background: linear-gradient(135deg, #191c16 0%, #0e100d 100%);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+
+/* =========================================
+   HEADER CONTRAST & MOBILE FIX
+========================================= */
+
+.global-header {
+  background: rgba(9, 10, 8, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.nav-divider {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.nav-label {
+  color: #d9ff70;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  opacity: 1;
+}
+
+.nav-links a {
+  color: #f4f4ee;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: #d9ff70;
+}
+
+.nav-links a:focus-visible,
+.header-account:focus-visible {
+  outline: 2px solid #d9ff70;
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .header-container {
+    flex-direction: column;
+    height: auto;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .header-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 20px;
+  }
+
+  .nav-section {
+    gap: 12px;
+  }
+
+  .nav-divider,
+  .nav-label {
+    display: none;
+  }
+
+  .header-account {
+    width: 100%;
+    text-align: center;
+  }
+}
