@@ -151,9 +151,20 @@ export default function GamesPage() {
       </>
     ) : (
       <>
-        <div className="library-game-art">
-          <span>{game.initials}</span>
-          <small>{displayNumber}</small>
+        <div
+          className="library-game-art"
+          style={
+            game.image
+              ? {
+                  backgroundImage: `linear-gradient(0deg, rgba(5, 7, 8, 0.92) 0%, rgba(5, 7, 8, 0.45) 55%, rgba(5, 7, 8, 0.25) 100%), url("${game.image}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }
+              : undefined
+          }
+        >
+          <span style={overlayTextShadow}>{game.initials}</span>
+          <small style={overlayTextShadow}>{displayNumber}</small>
         </div>
         <div className="library-game-info">
           <span>{game.genre}</span>

@@ -43,21 +43,21 @@ const tools = [
     name: "PC performance",
     description:
       "See what your hardware can handle and understand where your system might be holding you back.",
-    href: "/tools",
+    href: "/compatibility",
   },
   {
     number: "02",
     name: "Game settings",
     description:
       "Find graphics and competitive settings based on your actual hardware.",
-    href: "/tools",
+    href: "/games",
   },
   {
     number: "03",
     name: "PC builder",
     description:
       "Put together a build and check whether your components work together.",
-    href: "/tools",
+    href: "/builder",
   },
   {
     number: "04",
@@ -65,6 +65,20 @@ const tools = [
     description:
       "Research components and compare the things that actually matter.",
     href: "/hardware",
+  },
+  {
+    number: "05",
+    name: "Guides",
+    description:
+      "Read practical guides covering gaming, performance, and hardware.",
+    href: "/guides",
+  },
+  {
+    number: "06",
+    name: "Rig Gallery",
+    description:
+      "Browse PC builds shared by the Nexus community.",
+    href: "/community",
   },
 ];
 

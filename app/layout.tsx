@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Orbitron, Rajdhani } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import GlobalHeader from "./global-header";
 import "./globals.css";
 
 const orbitron = Orbitron({
@@ -36,46 +36,6 @@ export const metadata: Metadata = {
     description: "Gaming, hardware and performance in one place.",
   },
 };
-
-function GlobalHeader() {
-  return (
-    <header className="global-header" role="banner">
-      <div className="header-container">
-        <Link href="/" className="header-logo" aria-label="Nexus Home">
-          NEXUS<span aria-hidden="true">.</span>
-        </Link>
-
-        <nav className="header-nav" aria-label="Main Navigation">
-          <div className="nav-section">
-            <span className="nav-label" aria-hidden="true">TOOLS</span>
-            <div className="nav-links">
-              <Link href="/builder">PC Builder</Link>
-              <Link href="/compatibility">PC Checker</Link>
-            </div>
-          </div>
-          <div className="nav-divider" aria-hidden="true" />
-          <div className="nav-section">
-            <span className="nav-label" aria-hidden="true">LIBRARY</span>
-            <div className="nav-links">
-              <Link href="/games">Benchmarks</Link>
-              <Link href="/guides">Guides</Link>
-            </div>
-          </div>
-          <div className="nav-divider" aria-hidden="true" />
-          <div className="nav-section">
-            <span className="nav-label" aria-hidden="true">SOCIAL</span>
-            <div className="nav-links">
-              <Link href="/community">Rig Gallery</Link>
-            </div>
-          </div>
-        </nav>
-        <Link href="/account" className="header-account" aria-label="My Account">
-          MY ACCOUNT
-        </Link>
-      </div>
-    </header>
-  );
-}
 
 export default function RootLayout({
   children,
