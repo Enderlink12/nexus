@@ -3,6 +3,7 @@ import { Orbitron, Rajdhani } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import GlobalHeader from "./global-header";
+import QuickSearch from "./quick-search";
 import "./globals.css";
 
 const orbitron = Orbitron({
@@ -47,6 +48,7 @@ export default function RootLayout({
         {children}
         <Analytics />
         <SpeedInsights />
+        <QuickSearch />
       </body>
     </html>
   );
