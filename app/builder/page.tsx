@@ -5,119 +5,122 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import PsuCalculator from "../../components/PsuCalculator";
 import FpsEstimator from "../../components/FpsEstimator";
+import {
+  CASE_PARTS,
+  COOLER_PARTS,
+  CPU_PARTS,
+  CpuBrand,
+  DEFAULT_FULL_BUILD,
+  FullBuildSelection,
+  GPU_PARTS,
+  GpuBrand,
+  MOTHERBOARD_PARTS,
+  PSU_PARTS,
+  RAM_PARTS,
+  STORAGE_PARTS,
+  calculatePsuEstimate,
+  checkBuildCompatibility,
+  findCpuPart,
+  findGpuPart,
+  findPsuPart,
+} from "../../lib/parts-data";
 
-const CPU_OPTIONS = [
-  { value: "AMD Ryzen 5 7600X", label: "AMD Ryzen 5 7600X" },
-  { value: "AMD Ryzen 7 7800X3D", label: "AMD Ryzen 7 7800X3D" },
-  { value: "Intel Core i5-13600K", label: "Intel Core i5-13600K" },
-  { value: "Intel Core i9-14900K", label: "Intel Core i9-14900K" },
-] as const;
-
-const GPU_OPTIONS = [
-  { value: "NVIDIA RTX 4060", label: "NVIDIA RTX 4060" },
-  { value: "NVIDIA RTX 4070 Super", label: "NVIDIA RTX 4070 Super" },
-  { value: "NVIDIA RTX 4080 Super", label: "NVIDIA RTX 4080 Super" },
-  { value: "NVIDIA RTX 4090", label: "NVIDIA RTX 4090" },
-  { value: "AMD Radeon RX 7800 XT", label: "AMD Radeon RX 7800 XT" },
-  { value: "AMD Radeon RX 7900 XTX", label: "AMD Radeon RX 7900 XTX" },
-] as const;
-
-const RAM_OPTIONS = [
-  { value: "16GB DDR5-5200", label: "16GB DDR5-5200" },
-  { value: "32GB DDR5-6000", label: "32GB DDR5-6000 (Recommended)" },
-  { value: "64GB DDR5-6000", label: "64GB DDR5-6000" },
-] as const;
-
-type CpuValue = (typeof CPU_OPTIONS)[number]["value"];
-type GpuValue = (typeof GPU_OPTIONS)[number]["value"];
-type RamValue = (typeof RAM_OPTIONS)[number]["value"];
-
-interface BuildPreset {
+interface BuildPreset extends FullBuildSelection {
   id: string;
   label: string;
   subtitle: string;
-  cpu: CpuValue;
-  gpu: GpuValue;
-  ram: RamValue;
 }
 
-interface SavedBuild {
+interface SavedBuild extends FullBuildSelection {
   id: string;
   name: string;
-  cpu: CpuValue;
-  gpu: GpuValue;
-  ram: RamValue;
   savedAt: string;
 }
 
 const BUILD_PRESETS: BuildPreset[] = [
   {
-    id: "starter",
-    label: "Starter",
-    subtitle: "Ryzen 5 + RTX 4060",
-    cpu: "AMD Ryzen 5 7600X",
-    gpu: "NVIDIA RTX 4060",
-    ram: "16GB DDR5-5200",
+    id: "budget-1080p",
+    label: "Budget 1080p",
+    subtitle: "Ryzen 5 5600 + Arc B580",
+    cpu: "AMD Ryzen 5 5600",
+    gpu: "Intel Arc B580",
+    ram: "16GB DDR4-3200",
+    motherboard: "B550 ATX (AM4 · DDR4)",
+    storage: "1TB PCIe 4.0 NVMe SSD",
+    cooler: "Single-Tower Air Cooler (120mm)",
+    psu: "650W 80+ Gold",
+    pcCase: "ATX Mid-Tower (Airflow)",
   },
   {
-    id: "balanced",
-    label: "Balanced",
-    subtitle: "Ryzen 5 + RTX 4070 Super",
-    cpu: "AMD Ryzen 5 7600X",
-    gpu: "NVIDIA RTX 4070 Super",
-    ram: "32GB DDR5-6000",
+    id: "sweet-spot",
+    label: "1440p Sweet Spot",
+    subtitle: "Ryzen 5 7600X + RX 9070",
+    ...DEFAULT_FULL_BUILD,
   },
   {
-    id: "amd-flagship",
-    label: "AMD Flagship",
-    subtitle: "7800X3D + RX 7900 XTX",
-    cpu: "AMD Ryzen 7 7800X3D",
-    gpu: "AMD Radeon RX 7900 XTX",
-    ram: "32GB DDR5-6000",
-  },
-  {
-    id: "maxed",
-    label: "Maxed Out",
-    subtitle: "i9-14900K + RTX 4090",
-    cpu: "Intel Core i9-14900K",
-    gpu: "NVIDIA RTX 4090",
+    id: "intel-creator",
+    label: "Gaming + Creator",
+    subtitle: "Ultra 7 265K + RTX 5070 Ti",
+    cpu: "Intel Core Ultra 7 265K",
+    gpu: "NVIDIA RTX 5070 Ti",
     ram: "64GB DDR5-6000",
+    motherboard: "Z890 ATX (LGA 1851 · DDR5)",
+    storage: "2TB PCIe 4.0 NVMe SSD",
+    cooler: "360mm AIO Liquid Cooler",
+    psu: "1000W 80+ Gold (ATX 3.1)",
+    pcCase: "ATX Mid-Tower (Airflow)",
+  },
+  {
+    id: "maxed-5090",
+    label: "Maxed Out",
+    subtitle: "9800X3D + RTX 5090",
+    cpu: "AMD Ryzen 7 9800X3D",
+    gpu: "NVIDIA RTX 5090",
+    ram: "64GB DDR5-6000",
+    motherboard: "X870 ATX (AM5 · DDR5)",
+    storage: "4TB PCIe 4.0 NVMe SSD",
+    cooler: "360mm AIO Liquid Cooler",
+    psu: "1200W 80+ Platinum (ATX 3.1)",
+    pcCase: "Dual-Chamber Showcase (ATX)",
   },
 ];
-
-const DEFAULT_BUILD = {
-  cpu: "AMD Ryzen 5 7600X" as CpuValue,
-  gpu: "NVIDIA RTX 4070 Super" as GpuValue,
-  ram: "32GB DDR5-6000" as RamValue,
-};
 
 const STORAGE_KEY = "nexus-saved-builds-v1";
 const MAX_SAVED_BUILDS = 6;
 
-const CPU_VALUES = CPU_OPTIONS.map((item) => item.value) as readonly CpuValue[];
-const GPU_VALUES = GPU_OPTIONS.map((item) => item.value) as readonly GpuValue[];
-const RAM_VALUES = RAM_OPTIONS.map((item) => item.value) as readonly RamValue[];
+const CPU_NAMES = CPU_PARTS.map((p) => p.name);
+const GPU_NAMES = GPU_PARTS.map((p) => p.name);
+const RAM_NAMES = RAM_PARTS.map((p) => p.name);
+const MOBO_NAMES = MOTHERBOARD_PARTS.map((p) => p.name);
+const STORAGE_NAMES = STORAGE_PARTS.map((p) => p.name);
+const COOLER_NAMES = COOLER_PARTS.map((p) => p.name);
+const PSU_NAMES = PSU_PARTS.map((p) => p.name);
+const CASE_NAMES = CASE_PARTS.map((p) => p.name);
 
-function pickValidOption<T extends string>(
-  raw: string | null,
-  allowed: readonly T[],
-  fallback: T
-): T {
-  return raw && allowed.includes(raw as T) ? (raw as T) : fallback;
-}
-
-function getBrandTag(part: string): string {
-  if (part.startsWith("AMD")) return "AMD";
-  if (part.startsWith("NVIDIA")) return "NVIDIA";
-  if (part.startsWith("Intel")) return "INTEL";
-  return "DDR5";
+function pickValid(
+  raw: string | null | undefined,
+  allowed: string[],
+  fallback: string
+): string {
+  return raw && allowed.includes(raw) ? raw : fallback;
 }
 
 function getBrandClass(brand: string): string {
   if (brand === "AMD") return "border-red-400/40 bg-red-500/10 text-red-300";
-  if (brand === "NVIDIA") return "border-[#d9ff70]/45 bg-[#d9ff70]/10 text-[#d9ff70]";
-  if (brand === "INTEL") return "border-sky-400/40 bg-sky-500/10 text-sky-300";
+  if (brand === "NVIDIA")
+    return "border-[#d9ff70]/45 bg-[#d9ff70]/10 text-[#d9ff70]";
+  if (brand === "Intel") return "border-sky-400/40 bg-sky-500/10 text-sky-300";
   return "border-white/20 bg-white/[0.06] text-neutral-200";
+}
+
+function defaultMoboForCpu(cpuName: string, ramName: string): string {
+  const cpu = findCpuPart(cpuName);
+  const isDdr4 = ramName.includes("DDR4");
+  if (cpu?.socket === "AM4") return "B550 ATX (AM4 · DDR4)";
+  if (cpu?.socket === "LGA 1700")
+    return isDdr4 ? "B760 mATX (LGA 1700 · DDR4)" : "Z790 ATX (LGA 1700 · DDR5)";
+  if (cpu?.socket === "LGA 1851") return "Z890 ATX (LGA 1851 · DDR5)";
+  return "B650 ATX (AM5 · DDR5)";
 }
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
@@ -152,16 +155,28 @@ function parseSavedBuilds(raw: string | null): SavedBuild[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((entry): entry is SavedBuild => {
-        return (
-          Boolean(entry) &&
-          typeof entry.id === "string" &&
-          typeof entry.name === "string" &&
-          typeof entry.savedAt === "string" &&
-          CPU_VALUES.includes(entry.cpu) &&
-          GPU_VALUES.includes(entry.gpu) &&
-          RAM_VALUES.includes(entry.ram)
-        );
+      .filter((entry) => entry && typeof entry.id === "string" && typeof entry.name === "string")
+      .map((entry): SavedBuild => {
+        const cpu = pickValid(entry.cpu, CPU_NAMES, DEFAULT_FULL_BUILD.cpu);
+        const gpu = pickValid(entry.gpu, GPU_NAMES, DEFAULT_FULL_BUILD.gpu);
+        const ram = pickValid(entry.ram, RAM_NAMES, DEFAULT_FULL_BUILD.ram);
+        return {
+          id: entry.id,
+          name: entry.name,
+          savedAt: typeof entry.savedAt === "string" ? entry.savedAt : "",
+          cpu,
+          gpu,
+          ram,
+          motherboard: pickValid(
+            entry.motherboard,
+            MOBO_NAMES,
+            defaultMoboForCpu(cpu, ram)
+          ),
+          storage: pickValid(entry.storage, STORAGE_NAMES, DEFAULT_FULL_BUILD.storage),
+          cooler: pickValid(entry.cooler, COOLER_NAMES, DEFAULT_FULL_BUILD.cooler),
+          psu: pickValid(entry.psu, PSU_NAMES, DEFAULT_FULL_BUILD.psu),
+          pcCase: pickValid(entry.pcCase, CASE_NAMES, DEFAULT_FULL_BUILD.pcCase),
+        };
       })
       .slice(0, MAX_SAVED_BUILDS);
   } catch {
@@ -172,19 +187,39 @@ function parseSavedBuilds(raw: string | null): SavedBuild[] {
 function BuilderContent() {
   const searchParams = useSearchParams();
 
-  const [cpu, setCpu] = useState<CpuValue>(() =>
-    pickValidOption(searchParams.get("cpu"), CPU_VALUES, DEFAULT_BUILD.cpu)
-  );
-  const [gpu, setGpu] = useState<GpuValue>(() =>
-    pickValidOption(searchParams.get("gpu"), GPU_VALUES, DEFAULT_BUILD.gpu)
-  );
-  const [ram, setRam] = useState<RamValue>(() =>
-    pickValidOption(searchParams.get("ram"), RAM_VALUES, DEFAULT_BUILD.ram)
-  );
+  const [build, setBuild] = useState<FullBuildSelection>(() => {
+    const cpu = pickValid(searchParams.get("cpu"), CPU_NAMES, DEFAULT_FULL_BUILD.cpu);
+    const gpu = pickValid(searchParams.get("gpu"), GPU_NAMES, DEFAULT_FULL_BUILD.gpu);
+    const ram = pickValid(searchParams.get("ram"), RAM_NAMES, DEFAULT_FULL_BUILD.ram);
+    return {
+      cpu,
+      gpu,
+      ram,
+      motherboard: pickValid(
+        searchParams.get("mobo"),
+        MOBO_NAMES,
+        defaultMoboForCpu(cpu, ram)
+      ),
+      storage: pickValid(
+        searchParams.get("storage"),
+        STORAGE_NAMES,
+        DEFAULT_FULL_BUILD.storage
+      ),
+      cooler: pickValid(
+        searchParams.get("cooler"),
+        COOLER_NAMES,
+        DEFAULT_FULL_BUILD.cooler
+      ),
+      psu: pickValid(searchParams.get("psu"), PSU_NAMES, DEFAULT_FULL_BUILD.psu),
+      pcCase: pickValid(searchParams.get("case"), CASE_NAMES, DEFAULT_FULL_BUILD.pcCase),
+    };
+  });
+
   const [buildName, setBuildName] = useState(() =>
     (searchParams.get("name") ?? "").slice(0, 40)
   );
-
+  const [cpuFilter, setCpuFilter] = useState<"All" | CpuBrand>("All");
+  const [gpuFilter, setGpuFilter] = useState<"All" | GpuBrand>("All");
   const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>([]);
   const [feedback, setFeedback] = useState<{
     type: "discord" | "link" | "saved" | "error";
@@ -196,20 +231,55 @@ function BuilderContent() {
     try {
       setSavedBuilds(parseSavedBuilds(window.localStorage.getItem(STORAGE_KEY)));
     } catch {
-      // Ignore storage access errors in restricted browsers
+      // Ignore storage access errors
     }
-
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
+  const visibleCpus = useMemo(
+    () =>
+      CPU_PARTS.filter(
+        (part) => cpuFilter === "All" || part.brand === cpuFilter || part.name === build.cpu
+      ),
+    [cpuFilter, build.cpu]
+  );
+
+  const visibleGpus = useMemo(
+    () =>
+      GPU_PARTS.filter(
+        (part) => gpuFilter === "All" || part.brand === gpuFilter || part.name === build.gpu
+      ),
+    [gpuFilter, build.gpu]
+  );
+
   const activePreset = useMemo(
     () =>
       BUILD_PRESETS.find(
-        (preset) => preset.cpu === cpu && preset.gpu === gpu && preset.ram === ram
+        (p) =>
+          p.cpu === build.cpu &&
+          p.gpu === build.gpu &&
+          p.ram === build.ram &&
+          p.motherboard === build.motherboard &&
+          p.storage === build.storage &&
+          p.cooler === build.cooler &&
+          p.psu === build.psu &&
+          p.pcCase === build.pcCase
       ) ?? null,
-    [cpu, gpu, ram]
+    [build]
+  );
+
+  const notices = useMemo(() => checkBuildCompatibility(build), [build]);
+  const errorCount = notices.filter((n) => n.severity === "error").length;
+  const warningCount = notices.filter((n) => n.severity === "warning").length;
+
+  const selectedCpu = findCpuPart(build.cpu);
+  const selectedGpu = findGpuPart(build.gpu);
+  const selectedPsu = findPsuPart(build.psu);
+  const powerInfo = useMemo(
+    () => calculatePsuEstimate(build.cpu, build.gpu),
+    [build.cpu, build.gpu]
   );
 
   function showFeedback(
@@ -221,66 +291,71 @@ function BuilderContent() {
     timerRef.current = setTimeout(() => setFeedback(null), 2600);
   }
 
-  function syncUrl(next: {
-    cpu: CpuValue;
-    gpu: GpuValue;
-    ram: RamValue;
-    name: string;
-  }) {
-    if (typeof window === "undefined") return;
+  function buildParams(next: FullBuildSelection, nextName: string) {
     const params = new URLSearchParams();
     params.set("cpu", next.cpu);
     params.set("gpu", next.gpu);
     params.set("ram", next.ram);
-    if (next.name.trim()) {
-      params.set("name", next.name.trim());
+    params.set("mobo", next.motherboard);
+    params.set("storage", next.storage);
+    params.set("cooler", next.cooler);
+    params.set("psu", next.psu);
+    params.set("case", next.pcCase);
+    if (nextName.trim()) {
+      params.set("name", nextName.trim());
     }
-    const nextUrl = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState(null, "", nextUrl);
+    return params;
+  }
+
+  function updateBuild(patch: Partial<FullBuildSelection>, nextName?: string) {
+    const merged = { ...build, ...patch };
+    const finalName = nextName ?? buildName;
+    setBuild(merged);
+    if (nextName !== undefined) setBuildName(nextName);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}?${buildParams(merged, finalName).toString()}`
+      );
+    }
   }
 
   function getShareUrl(): string {
-    const params = new URLSearchParams();
-    params.set("cpu", cpu);
-    params.set("gpu", gpu);
-    params.set("ram", ram);
-    if (buildName.trim()) {
-      params.set("name", buildName.trim());
-    }
-    return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-  }
-
-  function applyBuild(next: {
-    cpu: CpuValue;
-    gpu: GpuValue;
-    ram: RamValue;
-    name?: string;
-  }) {
-    const nextName = next.name ?? buildName;
-    setCpu(next.cpu);
-    setGpu(next.gpu);
-    setRam(next.ram);
-    if (next.name !== undefined) {
-      setBuildName(next.name);
-    }
-    syncUrl({ cpu: next.cpu, gpu: next.gpu, ram: next.ram, name: nextName });
+    return `${window.location.origin}${window.location.pathname}?${buildParams(
+      build,
+      buildName
+    ).toString()}`;
   }
 
   async function handleCopyDiscord() {
     const title = buildName.trim() || "My Nexus PC Build";
-    const shareUrl = getShareUrl();
+    const statusText =
+      errorCount > 0
+        ? `${errorCount} compatibility issue(s)`
+        : warningCount > 0
+        ? `Compatible (${warningCount} tip/warning)`
+        : "All checks passed";
+
     const lines = [
       `**${title}**`,
-      `• **CPU:** ${cpu}`,
-      `• **GPU:** ${gpu}`,
-      `• **RAM:** ${ram}`,
-      `Open in Nexus Builder: ${shareUrl}`,
+      `• **CPU:** ${build.cpu}`,
+      `• **GPU:** ${build.gpu}`,
+      `• **RAM:** ${build.ram}`,
+      `• **Motherboard:** ${build.motherboard}`,
+      `• **Storage:** ${build.storage}`,
+      `• **Cooler:** ${build.cooler}`,
+      `• **PSU:** ${build.psu} (est. draw ~${powerInfo.totalDraw}W, rec. ${powerInfo.recommendedPsu}W+)`,
+      `• **Case:** ${build.pcCase}`,
+      `• **Check:** ${statusText}`,
+      `Open in Nexus Builder: ${getShareUrl()}`,
     ];
+
     const ok = await copyTextToClipboard(lines.join("\n"));
     if (ok) {
-      showFeedback("discord", "Copied formatted build for Discord!");
+      showFeedback("discord", "Copied full 8-part build for Discord!");
     } else {
-      showFeedback("error", "Could not access clipboard. Try copying the URL instead.");
+      showFeedback("error", "Could not access clipboard. Copy the URL instead.");
     }
   }
 
@@ -296,18 +371,18 @@ function BuilderContent() {
   function handleSaveBuild() {
     const label =
       buildName.trim() ||
-      (activePreset ? `${activePreset.label} Build` : `Custom ${gpu.replace("NVIDIA ", "").replace("AMD Radeon ", "")}`);
+      (activePreset
+        ? `${activePreset.label} Build`
+        : `Custom ${build.gpu.replace("NVIDIA ", "").replace("AMD Radeon ", "")}`);
 
     const entry: SavedBuild = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name: label,
-      cpu,
-      gpu,
-      ram,
       savedAt: new Date().toLocaleDateString("en-CA", {
         month: "short",
         day: "numeric",
       }),
+      ...build,
     };
 
     const nextSaved = [entry, ...savedBuilds].slice(0, MAX_SAVED_BUILDS);
@@ -331,28 +406,25 @@ function BuilderContent() {
     }
   }
 
-  function handleReset() {
-    applyBuild({ ...DEFAULT_BUILD, name: "" });
-  }
-
-  const cpuBrand = getBrandTag(cpu);
-  const gpuBrand = getBrandTag(gpu);
-  const displayName = buildName.trim() || (activePreset ? `${activePreset.label} Build` : "Custom Rig");
+  const displayName =
+    buildName.trim() || (activePreset ? `${activePreset.label} Build` : "Custom Rig");
 
   return (
     <main className="mx-auto max-w-[1400px] px-4 py-10 text-[#f5f5ed] sm:px-6 lg:py-14">
       {/* Header */}
-      <div className="mb-10 flex flex-col gap-6 border-b border-white/15 pb-8 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mb-8 flex flex-col gap-6 border-b border-white/15 pb-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="mb-3 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#d9ff70]">
             <span className="h-2 w-2 rounded-full bg-[#d9ff70]" aria-hidden="true" />
-            <span>Interactive Rig Planner</span>
+            <span>
+              {CPU_PARTS.length} CPUs · {GPU_PARTS.length} GPUs · Full 8-Slot Planner
+            </span>
           </p>
           <h1 className="text-4xl font-black tracking-[-0.04em] text-white sm:text-5xl">
             NEXUS BUILDER<span className="text-[#d9ff70]">.</span>
           </h1>
-          <p className="mt-2 max-w-xl text-base text-[#c5cab9] sm:text-lg">
-            Pick your core hardware, load starter builds, check power and FPS estimates, and share your list in one click.
+          <p className="mt-2 max-w-2xl text-base text-[#c5cab9] sm:text-lg">
+            Plan a full PC with live socket, RAM, case-fit, and power-supply checks—then copy it for Discord or share a direct link.
           </p>
         </div>
 
@@ -383,7 +455,7 @@ function BuilderContent() {
 
           <button
             type="button"
-            onClick={handleReset}
+            onClick={() => updateBuild(DEFAULT_FULL_BUILD, "")}
             className="cursor-pointer border border-white/15 bg-transparent px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#c5cab9] transition hover:border-white/40 hover:text-white"
           >
             Reset
@@ -391,7 +463,7 @@ function BuilderContent() {
         </div>
       </div>
 
-      {/* Live action status message */}
+      {/* Feedback Banner */}
       {feedback && (
         <div
           role="status"
@@ -407,7 +479,7 @@ function BuilderContent() {
       )}
 
       {/* Quick Starter Presets */}
-      <section aria-labelledby="starter-builds-heading" className="mb-10">
+      <section aria-labelledby="starter-builds-heading" className="mb-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2
             id="starter-builds-heading"
@@ -429,10 +501,15 @@ function BuilderContent() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() =>
-                  applyBuild({
+                  updateBuild({
                     cpu: preset.cpu,
                     gpu: preset.gpu,
                     ram: preset.ram,
+                    motherboard: preset.motherboard,
+                    storage: preset.storage,
+                    cooler: preset.cooler,
+                    psu: preset.psu,
+                    pcCase: preset.pcCase,
                   })
                 }
                 className={`cursor-pointer border p-4 text-left transition ${
@@ -457,7 +534,7 @@ function BuilderContent() {
                 </div>
                 <p className="mt-1 text-xs text-[#c5cab9]">{preset.subtitle}</p>
                 <p className="mt-2 font-mono text-[11px] text-[#a5aa9a]">
-                  {preset.ram}
+                  {preset.ram} · {preset.psu}
                 </p>
               </button>
             );
@@ -466,8 +543,8 @@ function BuilderContent() {
       </section>
 
       {/* Main Builder Grid */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        {/* LEFT COLUMN: Hardware Configuration + Summary */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+        {/* LEFT COLUMN: 8-Slot Hardware Picker + Saved Builds */}
         <div className="space-y-6">
           <section
             aria-labelledby="hardware-config"
@@ -481,7 +558,7 @@ function BuilderContent() {
             </h2>
 
             <div className="space-y-5">
-              {/* Optional Rig Name */}
+              {/* Build Name */}
               <div className="flex flex-col gap-2">
                 <label
                   htmlFor="build-name"
@@ -494,214 +571,300 @@ function BuilderContent() {
                   type="text"
                   maxLength={40}
                   value={buildName}
-                  onChange={(e) => {
-                    const nextName = e.target.value;
-                    setBuildName(nextName);
-                    syncUrl({ cpu, gpu, ram, name: nextName });
-                  }}
+                  onChange={(e) => updateBuild({}, e.target.value)}
                   placeholder="e.g. Desk Rig 2026"
                   className="w-full border border-white/20 bg-[#191c16] px-3.5 py-2.5 text-sm text-white placeholder:text-[#7f8575] focus:border-[#d9ff70] focus:outline-none"
                 />
               </div>
 
-              {/* CPU */}
+              {/* CPU with Brand Filter */}
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="cpu-select"
                     className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#c5cab9]"
                   >
                     Processor (CPU)
                   </label>
-                  <span
-                    className={`border px-2 py-0.5 font-mono text-[10px] font-bold ${getBrandClass(
-                      cpuBrand
-                    )}`}
-                  >
-                    {cpuBrand}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {(["All", "AMD", "Intel"] as const).map((brand) => (
+                      <button
+                        key={brand}
+                        type="button"
+                        onClick={() => setCpuFilter(brand)}
+                        className={`cursor-pointer border px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
+                          cpuFilter === brand
+                            ? "border-[#d9ff70] bg-[#d9ff70] text-[#0b0c0b]"
+                            : "border-white/20 bg-white/[0.04] text-[#c5cab9] hover:border-white/40"
+                        }`}
+                      >
+                        {brand}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <select
                   id="cpu-select"
                   aria-label="Select Processor"
-                  value={cpu}
-                  onChange={(e) =>
-                    applyBuild({
-                      cpu: e.target.value as CpuValue,
-                      gpu,
-                      ram,
-                    })
-                  }
+                  value={build.cpu}
+                  onChange={(e) => updateBuild({ cpu: e.target.value })}
                   style={{ colorScheme: "dark" }}
                   className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3.5 py-3 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
                 >
-                  {CPU_OPTIONS.map((option) => (
+                  {visibleCpus.map((part) => (
                     <option
-                      key={option.value}
-                      value={option.value}
+                      key={part.name}
+                      value={part.name}
                       className="bg-[#141712] text-[#f5f5ed]"
                     >
-                      {option.label}
+                      {part.name} ({part.socket} · {part.coresThreads} · {part.powerWatts}W)
                     </option>
                   ))}
                 </select>
+                {selectedCpu && (
+                  <p className="font-mono text-[11px] text-[#a5aa9a]">
+                    <span
+                      className={`mr-2 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${getBrandClass(
+                        selectedCpu.brand
+                      )}`}
+                    >
+                      {selectedCpu.brand}
+                    </span>
+                    {selectedCpu.socket} · {selectedCpu.coresThreads} ·{" "}
+                    {selectedCpu.memorySupport.join("/")}
+                  </p>
+                )}
               </div>
 
-              {/* GPU */}
+              {/* GPU with Brand Filter */}
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="gpu-select"
                     className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#c5cab9]"
                   >
                     Graphics Card (GPU)
                   </label>
-                  <span
-                    className={`border px-2 py-0.5 font-mono text-[10px] font-bold ${getBrandClass(
-                      gpuBrand
-                    )}`}
-                  >
-                    {gpuBrand}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {(["All", "NVIDIA", "AMD", "Intel"] as const).map((brand) => (
+                      <button
+                        key={brand}
+                        type="button"
+                        onClick={() => setGpuFilter(brand)}
+                        className={`cursor-pointer border px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition ${
+                          gpuFilter === brand
+                            ? "border-[#d9ff70] bg-[#d9ff70] text-[#0b0c0b]"
+                            : "border-white/20 bg-white/[0.04] text-[#c5cab9] hover:border-white/40"
+                        }`}
+                      >
+                        {brand}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <select
                   id="gpu-select"
                   aria-label="Select Graphics Card"
-                  value={gpu}
-                  onChange={(e) =>
-                    applyBuild({
-                      cpu,
-                      gpu: e.target.value as GpuValue,
-                      ram,
-                    })
-                  }
+                  value={build.gpu}
+                  onChange={(e) => updateBuild({ gpu: e.target.value })}
                   style={{ colorScheme: "dark" }}
                   className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3.5 py-3 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
                 >
-                  {GPU_OPTIONS.map((option) => (
+                  {visibleGpus.map((part) => (
                     <option
-                      key={option.value}
-                      value={option.value}
+                      key={part.name}
+                      value={part.name}
                       className="bg-[#141712] text-[#f5f5ed]"
                     >
-                      {option.label}
+                      {part.name} ({part.vramGb}GB {part.memoryGen} · {part.powerWatts}W)
                     </option>
                   ))}
                 </select>
+                {selectedGpu && (
+                  <p className="font-mono text-[11px] text-[#a5aa9a]">
+                    <span
+                      className={`mr-2 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${getBrandClass(
+                        selectedGpu.brand
+                      )}`}
+                    >
+                      {selectedGpu.brand}
+                    </span>
+                    {selectedGpu.vramGb}GB {selectedGpu.memoryGen} · {selectedGpu.powerWatts}W
+                    {selectedGpu.minRecommendedPsu
+                      ? ` · ${selectedGpu.minRecommendedPsu}W+ PSU ref`
+                      : ""}
+                  </p>
+                )}
               </div>
 
-              {/* RAM */}
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
+              {/* 2-Column Grid for Remaining 6 Slots */}
+              <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
+                {/* RAM */}
+                <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="ram-select"
-                    className="font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-[#c5cab9]"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
                   >
                     Memory (RAM)
                   </label>
-                  <span className="border border-white/20 bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-200">
-                    DDR5
-                  </span>
+                  <select
+                    id="ram-select"
+                    value={build.ram}
+                    onChange={(e) => updateBuild({ ram: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {RAM_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  id="ram-select"
-                  aria-label="Select Memory"
-                  value={ram}
-                  onChange={(e) =>
-                    applyBuild({
-                      cpu,
-                      gpu,
-                      ram: e.target.value as RamValue,
-                    })
-                  }
-                  style={{ colorScheme: "dark" }}
-                  className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3.5 py-3 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
-                >
-                  {RAM_OPTIONS.map((option) => (
-                    <option
-                      key={option.value}
-                      value={option.value}
-                      className="bg-[#141712] text-[#f5f5ed]"
-                    >
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+
+                {/* Motherboard */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="mobo-select"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                  >
+                    Motherboard
+                  </label>
+                  <select
+                    id="mobo-select"
+                    value={build.motherboard}
+                    onChange={(e) => updateBuild({ motherboard: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {MOTHERBOARD_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Storage */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="storage-select"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                  >
+                    Storage
+                  </label>
+                  <select
+                    id="storage-select"
+                    value={build.storage}
+                    onChange={(e) => updateBuild({ storage: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {STORAGE_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* CPU Cooler */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="cooler-select"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                  >
+                    CPU Cooler
+                  </label>
+                  <select
+                    id="cooler-select"
+                    value={build.cooler}
+                    onChange={(e) => updateBuild({ cooler: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {COOLER_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Power Supply */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="psu-select"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                  >
+                    Power Supply (PSU)
+                  </label>
+                  <select
+                    id="psu-select"
+                    value={build.psu}
+                    onChange={(e) => updateBuild({ psu: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {PSU_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* PC Case */}
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="case-select"
+                    className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#c5cab9]"
+                  >
+                    Case Size
+                  </label>
+                  <select
+                    id="case-select"
+                    value={build.pcCase}
+                    onChange={(e) => updateBuild({ pcCase: e.target.value })}
+                    style={{ colorScheme: "dark" }}
+                    className="w-full cursor-pointer border border-white/20 bg-[#191c16] px-3 py-2.5 text-sm font-semibold text-white focus:border-[#d9ff70] focus:outline-none"
+                  >
+                    {CASE_PARTS.map((part) => (
+                      <option
+                        key={part.name}
+                        value={part.name}
+                        className="bg-[#141712] text-[#f5f5ed]"
+                      >
+                        {part.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           </section>
 
-          {/* Build Summary Card */}
-          <section
-            aria-labelledby="build-summary-heading"
-            className="border border-[#d9ff70]/30 bg-[#111310] p-5 sm:p-6"
-          >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h3
-                id="build-summary-heading"
-                className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#d9ff70]"
-              >
-                Current Spec Sheet
-              </h3>
-              <span className="truncate text-xs font-bold text-white">
-                {displayName}
-              </span>
-            </div>
-
-            <dl className="divide-y divide-white/10 text-sm">
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-[#a5aa9a]">
-                  CPU
-                </dt>
-                <dd className="text-right font-semibold text-white">{cpu}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-[#a5aa9a]">
-                  GPU
-                </dt>
-                <dd className="text-right font-semibold text-white">{gpu}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="font-mono text-xs uppercase tracking-[0.1em] text-[#a5aa9a]">
-                  RAM
-                </dt>
-                <dd className="text-right font-semibold text-white">{ram}</dd>
-              </div>
-            </dl>
-
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link
-                href="/compatibility"
-                className="inline-flex items-center gap-2 border border-[#d9ff70] bg-[#d9ff70] px-4 py-2 text-xs font-black uppercase tracking-[0.12em] transition hover:bg-transparent group"
-              >
-                <span className="text-[#0b0c0b] transition group-hover:text-[#d9ff70]">
-                  Full PC Checker
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-[#0b0c0b] transition group-hover:text-[#d9ff70]"
-                >
-                  ↗
-                </span>
-              </Link>
-              <Link
-                href="/games"
-                className="inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] transition hover:border-[#d9ff70] group"
-              >
-                <span className="text-white transition group-hover:text-[#d9ff70]">
-                  Browse Games
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-white transition group-hover:text-[#d9ff70]"
-                >
-                  ↗
-                </span>
-              </Link>
-            </div>
-          </section>
-
-          {/* Locally Saved Builds */}
+          {/* Saved Builds */}
           {savedBuilds.length > 0 && (
             <section
               aria-labelledby="saved-builds-heading"
@@ -728,9 +891,11 @@ function BuilderContent() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-white">
                         {item.name}
-                        <span className="ml-2 font-mono text-[10px] font-normal text-[#a5aa9a]">
-                          {item.savedAt}
-                        </span>
+                        {item.savedAt && (
+                          <span className="ml-2 font-mono text-[10px] font-normal text-[#a5aa9a]">
+                            {item.savedAt}
+                          </span>
+                        )}
                       </p>
                       <p className="truncate text-xs text-[#c5cab9]">
                         {item.cpu} · {item.gpu} · {item.ram}
@@ -740,12 +905,19 @@ function BuilderContent() {
                       <button
                         type="button"
                         onClick={() =>
-                          applyBuild({
-                            cpu: item.cpu,
-                            gpu: item.gpu,
-                            ram: item.ram,
-                            name: item.name,
-                          })
+                          updateBuild(
+                            {
+                              cpu: item.cpu,
+                              gpu: item.gpu,
+                              ram: item.ram,
+                              motherboard: item.motherboard,
+                              storage: item.storage,
+                              cooler: item.cooler,
+                              psu: item.psu,
+                              pcCase: item.pcCase,
+                            },
+                            item.name
+                          )
                         }
                         className="cursor-pointer border border-[#d9ff70]/60 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#d9ff70] transition hover:bg-[#d9ff70] hover:text-[#0b0c0b]"
                       >
@@ -767,22 +939,151 @@ function BuilderContent() {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Performance & Power Engines */}
-        <section
-          aria-labelledby="performance-metrics"
-          className="border border-white/15 bg-[#111310] p-5 sm:p-6"
-        >
-          <h2
-            id="performance-metrics"
-            className="mb-5 text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+        {/* RIGHT COLUMN: Compatibility, Summary, Power & FPS */}
+        <div className="space-y-6">
+          {/* Live Compatibility Check */}
+          <section
+            aria-labelledby="compat-check-heading"
+            className="border border-white/15 bg-[#111310] p-5 sm:p-6"
           >
-            2. Analytics &amp; Performance
-          </h2>
-          <div className="space-y-6">
-            <PsuCalculator cpu={cpu} gpu={gpu} />
-            <FpsEstimator cpu={cpu} gpu={gpu} />
-          </div>
-        </section>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2
+                id="compat-check-heading"
+                className="text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+              >
+                2. Compatibility Check
+              </h2>
+              <span
+                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                  errorCount > 0
+                    ? "border-red-400/50 bg-red-500/15 text-red-200"
+                    : warningCount > 0
+                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                    : "border-[#d9ff70]/50 bg-[#d9ff70]/15 text-[#d9ff70]"
+                }`}
+              >
+                {errorCount > 0
+                  ? `${errorCount} Issue${errorCount === 1 ? "" : "s"}`
+                  : warningCount > 0
+                  ? `${warningCount} Tip${warningCount === 1 ? "" : "s"}`
+                  : "All Clear"}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {notices.map((notice) => (
+                <div
+                  key={notice.id}
+                  className={`border px-3.5 py-2.5 text-sm ${
+                    notice.severity === "error"
+                      ? "border-red-400/45 bg-red-500/10 text-red-100"
+                      : notice.severity === "warning"
+                      ? "border-amber-400/45 bg-amber-500/10 text-amber-100"
+                      : "border-[#d9ff70]/45 bg-[#d9ff70]/10 text-[#e8ffb0]"
+                  }`}
+                >
+                  <p className="text-xs font-black uppercase tracking-[0.08em]">
+                    {notice.title}
+                  </p>
+                  <p className="mt-1 text-xs opacity-90">{notice.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Calculators */}
+          <section
+            aria-labelledby="performance-metrics"
+            className="border border-white/15 bg-[#111310] p-5 sm:p-6"
+          >
+            <h2
+              id="performance-metrics"
+              className="mb-5 text-lg font-black uppercase tracking-[0.04em] text-[#d9ff70]"
+            >
+              3. Power &amp; Performance
+            </h2>
+            <div className="space-y-5">
+              <PsuCalculator
+                cpu={build.cpu}
+                gpu={build.gpu}
+                psuWatts={selectedPsu?.watts}
+              />
+              <FpsEstimator cpu={build.cpu} gpu={build.gpu} />
+            </div>
+          </section>
+
+          {/* Full 8-Part Spec Sheet */}
+          <section
+            aria-labelledby="build-summary-heading"
+            className="border border-[#d9ff70]/30 bg-[#111310] p-5 sm:p-6"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3
+                id="build-summary-heading"
+                className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#d9ff70]"
+              >
+                Spec Sheet
+              </h3>
+              <span className="truncate text-xs font-bold text-white">
+                {displayName}
+              </span>
+            </div>
+
+            <dl className="divide-y divide-white/10 text-xs sm:text-sm">
+              {[
+                ["CPU", build.cpu],
+                ["GPU", build.gpu],
+                ["RAM", build.ram],
+                ["Board", build.motherboard],
+                ["Storage", build.storage],
+                ["Cooler", build.cooler],
+                ["PSU", build.psu],
+                ["Case", build.pcCase],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-4 py-2"
+                >
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#a5aa9a]">
+                    {label}
+                  </dt>
+                  <dd className="text-right font-semibold text-white">{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                href="/compatibility"
+                className="group inline-flex items-center gap-2 border border-[#d9ff70] bg-[#d9ff70] px-4 py-2 text-xs font-black uppercase tracking-[0.12em] transition hover:bg-transparent"
+              >
+                <span className="text-[#0b0c0b] transition group-hover:text-[#d9ff70]">
+                  Full PC Checker
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-[#0b0c0b] transition group-hover:text-[#d9ff70]"
+                >
+                  ↗
+                </span>
+              </Link>
+              <Link
+                href="/games"
+                className="group inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] transition hover:border-[#d9ff70]"
+              >
+                <span className="text-white transition group-hover:text-[#d9ff70]">
+                  Browse Games
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-white transition group-hover:text-[#d9ff70]"
+                >
+                  ↗
+                </span>
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );

@@ -1,36 +1,93 @@
 "use client";
 
-export default function PsuCalculator({ cpu, gpu }: { cpu: string, gpu: string }) {
-  // Heuristic wattage estimation based on part tiers
-  let gpuWatts = 200;
-  if (gpu.includes("4090")) gpuWatts = 450;
-  else if (gpu.includes("4080") || gpu.includes("7900 XTX")) gpuWatts = 320;
-  else if (gpu.includes("4070") || gpu.includes("7800")) gpuWatts = 250;
-  else if (gpu.includes("4060") || gpu.includes("7600")) gpuWatts = 160;
+import { calculatePsuEstimate } from "../lib/parts-data";
 
-  let cpuWatts = 105;
-  if (cpu.includes("i9") || cpu.includes("Ryzen 9")) cpuWatts = 170;
-  else if (cpu.includes("i7") || cpu.includes("Ryzen 7")) cpuWatts = 120;
-  else if (cpu.includes("i3") || cpu.includes("Ryzen 3")) cpuWatts = 65;
+export default function PsuCalculator({
+  cpu,
+  gpu,
+  psuWatts,
+}: {
+  cpu: string;
+  gpu: string;
+  psuWatts?: number;
+}) {
+  const { cpuWatts, gpuWatts, systemBase, totalDraw, recommendedPsu, gpuFloor } =
+    calculatePsuEstimate(cpu, gpu);
 
-  const systemBase = 120; // Motherboard, RAM, Fans, Drives
-  const totalDraw = cpuWatts + gpuWatts + systemBase;
-  const recommendedPsu = Math.ceil((totalDraw * 1.4) / 50) * 50; // 40% headroom, rounded to nearest 50W
+  const hardMinimum = Math.max(
+    Math.ceil((totalDraw * 1.15) / 50) * 50,
+    gpuFloor ?? 0
+  );
+
+  let status: { label: string; className: string } | null = null;
+  if (typeof psuWatts === "number") {
+    if (psuWatts < hardMinimum) {
+      status = {
+        label: `Selected ${psuWatts}W is underpowered`,
+        className: "border-red-400/50 bg-red-500/10 text-red-200",
+      };
+    } else if (psuWatts < recommendedPsu) {
+      status = {
+        label: `Selected ${psuWatts}W has tight headroom`,
+        className: "border-amber-400/50 bg-amber-500/10 text-amber-200",
+      };
+    } else {
+      status = {
+        label: `Selected ${psuWatts}W looks solid (${psuWatts - totalDraw}W spare)`,
+        className: "border-[#d9ff70]/50 bg-[#d9ff70]/10 text-[#d9ff70]",
+      };
+    }
+  }
 
   return (
-    <div className="psu-panel" style={{ background: "rgba(255,255,255,0.03)", padding: "24px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)" }}>
-      <h3 style={{ color: "#f2f2e9", marginTop: 0 }}>Power Supply (PSU) Estimate</h3>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", color: "#a5a69d" }}>
-        <span>System Power Draw:</span>
-        <span style={{ color: "#f2f2e9", fontWeight: "bold" }}>~{totalDraw}W</span>
+    <div className="rounded border border-white/15 bg-white/[0.03] p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="text-base font-black uppercase tracking-[0.04em] text-[#f2f2e9]">
+          Power Supply (PSU) Estimate
+        </h3>
+        <span className="font-mono text-[11px] text-[#a5aa9a]">40% Headroom</span>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "12px" }}>
-        <span style={{ color: "#d9ff70", fontWeight: "bold" }}>Recommended Unit:</span>
-        <span style={{ color: "#d9ff70", fontWeight: "bold" }}>{recommendedPsu}W Minimum</span>
+
+      <div className="space-y-2 text-sm text-[#c5cab9]">
+        <div className="flex justify-between">
+          <span>CPU Peak / TDP Rating</span>
+          <span className="font-mono font-bold text-[#f2f2e9]">~{cpuWatts}W</span>
+        </div>
+        <div className="flex justify-between">
+          <span>GPU Board Power</span>
+          <span className="font-mono font-bold text-[#f2f2e9]">~{gpuWatts}W</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Board, RAM, Fans &amp; Drives</span>
+          <span className="font-mono font-bold text-[#f2f2e9]">~{systemBase}W</span>
+        </div>
+        <div className="flex justify-between border-t border-white/10 pt-2.5">
+          <span>Estimated System Draw</span>
+          <span className="font-mono font-bold text-[#f2f2e9]">~{totalDraw}W</span>
+        </div>
+        <div className="flex items-center justify-between border-t border-white/10 pt-3">
+          <span className="font-bold text-[#d9ff70]">Recommended Unit</span>
+          <span className="font-mono text-base font-black text-[#d9ff70]">
+            {recommendedPsu}W Min
+          </span>
+        </div>
       </div>
-      <a href={`https://www.amazon.com/s?k=${recommendedPsu}w+gold+power+supply`} target="_blank" rel="noreferrer" 
-         style={{ display: "block", marginTop: "16px", background: "#f2f2e9", color: "#090a08", padding: "10px", textAlign: "center", textDecoration: "none", borderRadius: "4px", fontWeight: "bold" }}
-         aria-label={`Shop ${recommendedPsu} watt power supplies on Amazon`}>
+
+      {status && (
+        <div
+          className={`mt-4 border px-3 py-2 font-mono text-xs font-bold ${status.className}`}
+        >
+          {status.label}
+        </div>
+      )}
+
+      <a
+        href={`https://www.amazon.com/s?k=${recommendedPsu}w+gold+power+supply`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Shop ${recommendedPsu} watt power supplies on Amazon`}
+        className="mt-4 block bg-[#f2f2e9] px-3 py-2.5 text-center text-xs font-black uppercase tracking-[0.1em] text-[#090a08] transition hover:bg-[#d9ff70]"
+      >
         Shop {recommendedPsu}W PSUs ↗
       </a>
     </div>
